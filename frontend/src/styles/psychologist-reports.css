@@ -1,0 +1,304 @@
+/* ---------- Periodo ---------- */
+
+.reports-period {
+  margin-top: 28px;
+}
+
+.reports-period .psychologist-filters {
+  border-bottom: 0;
+}
+
+.reports-custom {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 24px 18px;
+}
+
+.reports-custom label span {
+  display: block;
+  margin-bottom: 6px;
+  color: #8a9892;
+  font-size: 10px;
+}
+
+.reports-custom input {
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #30483d;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.reports-custom input:focus {
+  border-color: #9fbea9;
+  box-shadow: 0 0 0 3px rgba(134, 173, 153, 0.15);
+}
+
+.psychologist-message.reports-error {
+  border-color: #ecd7d7;
+  background: #f8eeee;
+  color: #a16c6c;
+}
+
+.psychologist-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Indicadores ---------- */
+
+.reports-stats {
+  margin-top: 14px;
+}
+
+.reports-period + .reports-stats,
+.psychologist-message + .reports-stats {
+  margin-top: 18px;
+}
+
+.reports-alert {
+  margin-top: 14px;
+  padding: 13px 16px;
+  border: 1px solid #ecd7d7;
+  border-radius: 10px;
+  background: #f8eeee;
+  color: #a16c6c;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ---------- Grafico ---------- */
+
+.reports-chart {
+  overflow-x: auto;
+  padding: 22px 24px 8px;
+}
+
+.reports-chart-inner {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 100%;
+  width: max-content;
+}
+
+.reports-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 46px;
+}
+
+.reports-col-value {
+  color: #8a9892;
+  font-size: 10px;
+}
+
+.reports-col-track {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  max-width: 56px;
+  height: 150px;
+  border-radius: 8px;
+  background: #f1f5f2;
+  overflow: hidden;
+}
+
+.reports-seg {
+  width: 100%;
+  flex-shrink: 0;
+  transition: height 0.3s ease;
+}
+
+.reports-seg.completed,
+.reports-dot.completed {
+  background: #86ad99;
+}
+
+.reports-seg.open,
+.reports-dot.open {
+  background: #c5dccf;
+}
+
+.reports-seg.cancelled,
+.reports-dot.cancelled {
+  background: #e3b9b9;
+}
+
+.reports-col-label {
+  color: #8a9892;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.reports-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 12px 24px 18px;
+  color: #8a9892;
+  font-size: 10px;
+}
+
+.reports-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reports-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ---------- Tabela ---------- */
+
+.psychologist-table.reports-table {
+  min-width: 0;
+}
+
+.reports-table td {
+  white-space: nowrap;
+}
+
+/* ---------- Distribuicoes ---------- */
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.reports-grid > .psychologist-panel {
+  margin-top: 0;
+}
+
+.reports-bars {
+  margin: 0;
+  padding: 20px 24px 22px;
+  list-style: none;
+}
+
+.reports-bars li + li {
+  margin-top: 16px;
+}
+
+.reports-bars-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #4b6258;
+  font-size: 12px;
+}
+
+.reports-bars-head strong {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.reports-bars-head small {
+  color: #9aa59f;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.reports-bars-track {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #f1f5f2;
+  overflow: hidden;
+}
+
+.reports-bars-fill {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: #86ad99;
+  transition: width 0.3s ease;
+}
+
+.reports-bars-note {
+  display: block;
+  margin-top: 6px;
+  color: #9aa59f;
+  font-size: 10px;
+}
+
+.reports-empty {
+  padding: 32px 24px;
+  color: #9aa59f;
+  font-size: 11px;
+  text-align: center;
+}
+
+.reports-note {
+  margin: 18px 0 0;
+  color: #9aa59f;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 1000px) {
+  .reports-custom {
+    padding: 0 16px 16px;
+  }
+
+  .reports-chart {
+    padding: 18px 16px 6px;
+  }
+
+  .reports-legend {
+    padding: 10px 16px 16px;
+  }
+
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-bars {
+    padding: 18px 16px 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .reports-period {
+    margin-top: 20px;
+  }
+
+  .reports-custom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reports-custom input {
+    width: 100%;
+    padding: 12px;
+    /* 16px evita o zoom automatico ao focar um campo no iPhone */
+    font-size: 16px;
+  }
+
+  .psychologist-topbar .psychologist-primary-button {
+    width: 100%;
+    padding: 13px 17px;
+  }
+
+  .reports-col-track {
+    height: 120px;
+  }
+}

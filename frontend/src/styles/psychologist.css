@@ -389,3 +389,172 @@
     flex-direction: column;
   }
 }
+
+.psychologist-message {
+  margin-top: 18px;
+  padding: 13px 16px;
+  border: 1px solid #d8e5dd;
+  border-radius: 10px;
+  background: #eef5f0;
+  color: #587565;
+  font-size: 11px;
+}
+
+.psychologist-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 24px;
+  border-bottom: 1px solid #e9eeeb;
+  overflow-x: auto;
+}
+
+.psychologist-filters button {
+  border: 1px solid #dce5df;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #82918a;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 9px;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.psychologist-filters button:hover {
+  border-color: #bfd3c7;
+  color: #5d806e;
+}
+
+.psychologist-filters button.active {
+  border-color: #9fbea9;
+  background: #e6f0e9;
+  color: #4d715f;
+}
+
+.psychologist-patient strong {
+  display: block;
+  color: #30483d;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.psychologist-patient span {
+  display: block;
+  margin-top: 3px;
+  color: #9aa59f;
+  font-size: 9px;
+}
+
+.psychologist-status.pending {
+  background: #f5f0df;
+  color: #927c48;
+}
+
+.psychologist-status.confirmed {
+  background: #e7f2eb;
+  color: #4f765f;
+}
+
+.psychologist-status.completed {
+  background: #edf0ef;
+  color: #68756f;
+}
+
+.psychologist-status.cancelled {
+  background: #f5eaea;
+  color: #9a6262;
+}
+
+.psychologist-cancel-button {
+  border: 1px solid #ead1d1;
+  border-radius: 999px;
+  background: transparent;
+  color: #a16c6c;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 8px;
+  transition: 0.2s ease;
+}
+
+.psychologist-cancel-button:hover {
+  background: #f8eeee;
+  border-color: #dcbaba;
+}
+
+.psychologist-cancel-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+@media (max-width: 1000px) {
+  .psychologist-table th,
+  .psychologist-table td {
+    padding: 13px 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .psychologist-filters {
+    padding: 12px 16px;
+  }
+
+  .psychologist-table {
+    min-width: 850px;
+  }
+}
+
+/* ---------- Menu mobile da sidebar ---------- */
+
+.psychologist-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .psychologist-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+
+  .psychologist-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #dce5df;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #557366;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .psychologist-nav {
+    display: none;
+    width: 100%;
+    margin-top: 16px;
+    gap: 18px;
+  }
+
+  .psychologist-nav.open {
+    display: flex;
+  }
+
+  .psychologist-nav button {
+    padding: 12px;
+  }
+
+  .psychologist-sidebar-bottom {
+    display: none;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .psychologist-sidebar-bottom.open {
+    display: block;
+  }
+}

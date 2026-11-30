@@ -1,0 +1,343 @@
+/* ---------- Aviso de confidencialidade ---------- */
+
+.clinical-notice {
+  margin-top: 18px;
+  padding: 11px 16px;
+  border: 1px solid #e3dcc4;
+  border-radius: 10px;
+  background: #f8f4e6;
+  color: #86743f;
+  font-size: 10px;
+}
+
+/* ---------- Botoes ---------- */
+
+.clinical-action-button,
+.clinical-secondary-button {
+  border: 1px solid #c9d9d0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5d806e;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 9px;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.clinical-action-button:hover,
+.clinical-secondary-button:hover {
+  border-color: #9fbea9;
+  background: #eef5f0;
+}
+
+.clinical-secondary-button {
+  padding: 10px 17px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+
+.psychologist-empty .clinical-action-button {
+  margin-top: 16px;
+}
+
+/* ---------- Pesquisa e lista de prontuarios ---------- */
+
+.clinical-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e9eeeb;
+}
+
+.clinical-search input {
+  width: 100%;
+  max-width: 360px;
+  border: 1px solid #dce5df;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #30483d;
+  padding: 9px 16px;
+  font-size: 11px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.clinical-search input::placeholder {
+  color: #a3aea8;
+}
+
+.clinical-search input:focus {
+  border-color: #9fbea9;
+  box-shadow: 0 0 0 3px rgba(134, 173, 153, 0.15);
+}
+
+.clinical-search span {
+  color: #8a9892;
+  font-size: 10px;
+}
+
+.clinical-row {
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.clinical-row:hover td {
+  background: #f7faf8;
+}
+
+/* ---------- Indicadores (3 colunas no prontuario) ---------- */
+
+.clinical-stats-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---------- Linha do tempo do prontuario ---------- */
+
+.clinical-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.clinical-record {
+  padding: 22px 24px;
+  border-top: 1px solid #edf1ee;
+}
+
+.clinical-record:first-child {
+  border-top: 0;
+}
+
+.clinical-record-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.clinical-record-header strong {
+  display: block;
+  color: #30483d;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.clinical-record-header span {
+  display: block;
+  margin-top: 4px;
+  color: #9aa59f;
+  font-size: 10px;
+}
+
+.clinical-record-section {
+  margin-top: 16px;
+}
+
+.clinical-record-section span {
+  display: block;
+  color: #82a192;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.clinical-record-section p {
+  margin: 6px 0 0;
+  color: #4b6258;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.clinical-record-edited {
+  display: block;
+  margin-top: 14px;
+  color: #a3aea8;
+  font-size: 9px;
+}
+
+/* ---------- Formulario de registro (modal) ---------- */
+
+.clinical-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(48, 72, 61, 0.35);
+}
+
+.clinical-modal {
+  display: flex;
+  flex-direction: column;
+  width: 680px;
+  max-width: 100%;
+  max-height: 92vh;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(48, 72, 61, 0.18);
+  color: #30483d;
+  overflow: hidden;
+}
+
+.clinical-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 28px 18px;
+  border-bottom: 1px solid #e9eeeb;
+}
+
+.clinical-modal-header > div > span {
+  color: #82a192;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.clinical-modal-header h2 {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.clinical-modal-header p {
+  margin: 6px 0 0;
+  color: #8b9993;
+  font-size: 10px;
+}
+
+.clinical-modal-close {
+  border: 0;
+  background: transparent;
+  color: #8b9993;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.clinical-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.clinical-modal-body {
+  padding: 8px 28px 20px;
+  overflow-y: auto;
+}
+
+.clinical-field {
+  display: block;
+  margin-top: 16px;
+}
+
+.clinical-field span {
+  display: block;
+  color: #4b6258;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.clinical-field small {
+  display: block;
+  margin-top: 3px;
+  color: #9aa59f;
+  font-size: 9px;
+}
+
+.clinical-field textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #30483d;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.clinical-field textarea:focus {
+  border-color: #9fbea9;
+  box-shadow: 0 0 0 3px rgba(134, 173, 153, 0.15);
+}
+
+.clinical-field textarea:disabled {
+  background: #f6f8f6;
+  cursor: not-allowed;
+}
+
+.clinical-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 28px;
+  border-top: 1px solid #e9eeeb;
+}
+
+.clinical-form-error {
+  flex: 1;
+  margin: 0;
+  color: #a16c6c;
+  font-size: 10px;
+}
+
+.clinical-modal-footer .psychologist-primary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 1000px) {
+  .clinical-search {
+    padding: 14px 16px;
+  }
+
+  .clinical-record {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .clinical-stats-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .clinical-backdrop {
+    padding: 0;
+  }
+
+  .clinical-modal {
+    max-height: 100vh;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .clinical-modal-header,
+  .clinical-modal-footer {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .clinical-modal-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .clinical-record-header {
+    flex-direction: column;
+  }
+}

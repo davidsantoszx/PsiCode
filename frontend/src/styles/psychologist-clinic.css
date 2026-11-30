@@ -1,0 +1,514 @@
+/* ---------- Mensagem de erro ---------- */
+
+.psychologist-message.clinic-error {
+  border-color: #ecd7d7;
+  background: #f8eeee;
+  color: #a16c6c;
+}
+
+/* ---------- Formulario (aba Dados) ---------- */
+
+.clinic-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+  padding: 24px;
+}
+
+.clinic-field {
+  display: block;
+  min-width: 0;
+}
+
+.clinic-field.wide,
+.clinic-actions.wide {
+  grid-column: 1 / -1;
+}
+
+.clinic-field > span {
+  display: block;
+  color: #4b6258;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.clinic-field > small {
+  display: block;
+  margin-top: 3px;
+  color: #9aa59f;
+  font-size: 9px;
+}
+
+.clinic-field input,
+.clinic-field textarea,
+.clinic-period input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #30483d;
+  padding: 10px 13px;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.clinic-field textarea {
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.clinic-field input:focus,
+.clinic-field textarea:focus,
+.clinic-period input:focus {
+  border-color: #9fbea9;
+  box-shadow: 0 0 0 3px rgba(134, 173, 153, 0.15);
+}
+
+.clinic-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.psychologist-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Secoes (abas Servicos e Atendimento) ---------- */
+
+.clinic-section {
+  padding: 24px;
+}
+
+.clinic-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.clinic-section-head p,
+.clinic-hint {
+  margin: 0;
+  color: #8a9892;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.clinic-warning {
+  margin-top: 16px;
+  padding: 11px 16px;
+  border: 1px solid #e3dcc4;
+  border-radius: 10px;
+  background: #f8f4e6;
+  color: #86743f;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.clinic-subtitle {
+  margin: 0 0 6px;
+  color: #30483d;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.clinic-divider {
+  margin: 28px 0;
+  border: 0;
+  border-top: 1px solid #e9eeeb;
+}
+
+/* ---------- Lista de servicos ---------- */
+
+.clinic-service-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clinic-service-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #edf1ee;
+}
+
+.clinic-service-list li.inactive .clinic-service-main {
+  opacity: 0.55;
+}
+
+.clinic-service-main {
+  min-width: 0;
+}
+
+.clinic-service-main strong {
+  display: block;
+  color: #30483d;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.clinic-service-main span {
+  display: block;
+  margin-top: 4px;
+  color: #60746a;
+  font-size: 11px;
+}
+
+.clinic-service-main small {
+  display: block;
+  margin-top: 4px;
+  color: #9aa59f;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.clinic-service-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Botoes ---------- */
+
+.clinic-link-button,
+.clinic-secondary-button {
+  border: 1px solid #c9d9d0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5d806e;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 10px;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.clinic-link-button:hover,
+.clinic-secondary-button:hover {
+  border-color: #9fbea9;
+  background: #eef5f0;
+}
+
+.clinic-secondary-button {
+  padding: 10px 17px;
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.clinic-icon-button {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #8b9993;
+  cursor: pointer;
+  font-size: 13px;
+  transition: 0.2s ease;
+}
+
+.clinic-icon-button:hover {
+  background: #f1f5f2;
+  color: #a16c6c;
+}
+
+/* ---------- Modalidades ---------- */
+
+.clinic-modalities {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.clinic-modalities label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #dce5df;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.clinic-modalities label.selected {
+  border-color: #86ad99;
+  background: #eef5f0;
+}
+
+.clinic-modalities input,
+.clinic-day-toggle input,
+.clinic-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: #86ad99;
+  cursor: pointer;
+}
+
+.clinic-modalities strong {
+  display: block;
+  color: #30483d;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.clinic-modalities small {
+  display: block;
+  margin-top: 3px;
+  color: #8b9993;
+  font-size: 10px;
+}
+
+/* ---------- Horarios por dia ---------- */
+
+.clinic-days {
+  margin-top: 14px;
+}
+
+.clinic-day {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid #edf1ee;
+}
+
+.clinic-day:first-child {
+  border-top: 0;
+}
+
+.clinic-day-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  width: 170px;
+  min-height: 36px;
+  color: #30483d;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.clinic-day-periods {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clinic-period {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clinic-period input {
+  width: 118px;
+  margin-top: 0;
+}
+
+.clinic-period > span {
+  color: #8b9993;
+  font-size: 11px;
+}
+
+.clinic-closed {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #9aa59f;
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* ---------- Formulario de servico (modal) ---------- */
+
+.clinic-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(48, 72, 61, 0.35);
+}
+
+.clinic-modal {
+  display: flex;
+  flex-direction: column;
+  width: 520px;
+  max-width: 100%;
+  max-height: 92vh;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(48, 72, 61, 0.18);
+  color: #30483d;
+  overflow: hidden;
+}
+
+.clinic-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e9eeeb;
+}
+
+.clinic-modal-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.clinic-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.clinic-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.clinic-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #4b6258;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.clinic-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid #e9eeeb;
+}
+
+.clinic-form-error {
+  flex: 1;
+  margin: 0;
+  color: #a16c6c;
+  font-size: 10px;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 1000px) {
+  .clinic-form,
+  .clinic-section {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .clinic-form {
+    grid-template-columns: 1fr;
+  }
+
+  .clinic-actions {
+    justify-content: stretch;
+  }
+
+  .clinic-actions .psychologist-primary-button {
+    width: 100%;
+    padding: 13px 17px;
+  }
+
+  .clinic-section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .clinic-section-head .psychologist-primary-button {
+    padding: 13px 17px;
+  }
+
+  .clinic-service-list li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .clinic-service-actions {
+    justify-content: flex-start;
+  }
+
+  .clinic-modalities {
+    grid-template-columns: 1fr;
+  }
+
+  .clinic-day {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .clinic-day-toggle {
+    width: auto;
+  }
+
+  .clinic-period {
+    flex-wrap: wrap;
+  }
+
+  .clinic-period input {
+    width: 112px;
+  }
+
+  /* 16px evita o zoom automatico ao focar um campo no iPhone */
+  .clinic-field input,
+  .clinic-field textarea,
+  .clinic-period input {
+    padding: 12px 13px;
+    font-size: 16px;
+  }
+
+  .clinic-backdrop {
+    padding: 0;
+  }
+
+  .clinic-modal {
+    width: 100%;
+    height: 100%;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+
+  .clinic-modal-header,
+  .clinic-modal-body,
+  .clinic-modal-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .clinic-modal-body {
+    flex: 1;
+  }
+
+  .clinic-row {
+    grid-template-columns: 1fr;
+  }
+}

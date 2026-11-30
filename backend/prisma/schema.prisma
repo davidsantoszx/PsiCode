@@ -41,7 +41,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  appointments Appointment[]
+  appointments   Appointment[]
+  sessionRecords SessionRecord[]
 }
 
 model Service {
@@ -67,6 +68,21 @@ model Availability {
   updatedAt DateTime @updatedAt
 }
 
+model Clinic {
+  id              String   @id @default("main")
+  name            String
+  crp             String?
+  email           String?
+  phone           String?
+  address         String?
+  city            String?
+  description     String?
+  onlineEnabled   Boolean  @default(true)
+  inPersonEnabled Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
 model Appointment {
   id         String              @id @default(uuid())
   date       DateTime
@@ -82,7 +98,8 @@ model Appointment {
   patient    User                @relation(fields: [patientId], references: [id])
   service    Service             @relation(fields: [serviceId], references: [id])
 
-  payment    Payment?
+  payment       Payment?
+  sessionRecord SessionRecord?
 }
 
 model Payment {
@@ -95,6 +112,24 @@ model Payment {
 
   appointmentId String        @unique
   appointment   Appointment   @relation(fields: [appointmentId], references: [id])
+}
+
+model SessionRecord {
+  id            String   @id @default(uuid())
+  complaint     String?
+  summary       String
+  evolution     String?
+  plan          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointmentId String   @unique
+  patientId     String
+
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  patient       User        @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
 }
 
 model Article {

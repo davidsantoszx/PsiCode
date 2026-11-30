@@ -1,22 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/dashboard.css";
+import "../styles/payments.css";
 
 const API_URL = "http://localhost:5000/api";
+
+type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
 type Appointment = {
   id: string;
   date: string;
   modality: "ONLINE" | "IN_PERSON";
   status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+  paymentDeadline: string | null;
   service: {
     name: string;
     duration: number;
     price: string;
   };
   payment: {
-    status: "PENDING" | "PAID" | "CANCELLED";
+    status: PaymentStatus;
   } | null;
+};
+
+const PAYMENT_LABELS: Record<PaymentStatus, string> = {
+  PENDING: "Aguardando pagamento",
+  PAID: "Pago",
+  CANCELLED: "Pagamento cancelado",
 };
 
 function Dashboard() {
@@ -74,15 +84,54 @@ function Dashboard() {
     navigate("/login");
   }
 
-  const nextAppointment = appointments.find(
-    (appointment) =>
-      appointment.status === "PENDING" || appointment.status === "CONFIRMED",
+  /*
+   * Consulta que ainda precisa ser paga (e nao foi cancelada).
+   */
+  function needsPayment(appointment: Appointment) {
+    return (
+      appointment.status !== "CANCELLED" &&
+      appointment.payment?.status === "PENDING"
+    );
+  }
+
+  /*
+   * Proximo atendimento: a primeira consulta ativa que ainda
+   * vai acontecer (a lista chega em ordem crescente de data).
+   */
+  const nextAppointment = useMemo(() => {
+    const now = new Date();
+
+    return appointments.find(
+      (appointment) =>
+        (appointment.status === "PENDING" ||
+          appointment.status === "CONFIRMED") &&
+        new Date(appointment.date) > now,
+    );
+  }, [appointments]);
+
+  const awaitingPayment = appointments.filter(needsPayment);
+
+  const history = useMemo(
+    () =>
+      [...appointments].sort(
+        (a, b) =>
+          new Date(b.date).getTime() - new Date(a.date).getTime(),
+      ),
+    [appointments],
   );
 
   function formatDate(date: string) {
     return new Intl.DateTimeFormat("pt-BR", {
       day: "2-digit",
       month: "long",
+      year: "numeric",
+    }).format(new Date(date));
+  }
+
+  function formatShortDate(date: string) {
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
       year: "numeric",
     }).format(new Date(date));
   }
@@ -102,7 +151,7 @@ function Dashboard() {
 
   function formatStatus(status: Appointment["status"]) {
     const labels = {
-      PENDING: "Aguardando confirmação",
+      PENDING: "Aguardando pagamento",
       CONFIRMED: "Confirmada",
       COMPLETED: "Concluída",
       CANCELLED: "Cancelada",
@@ -110,6 +159,12 @@ function Dashboard() {
 
     return labels[status];
   }
+
+  function goToPayment(appointmentId: string) {
+    navigate(`/dashboard/pagamento/${appointmentId}`);
+  }
+
+  const firstPending = awaitingPayment[0];
 
   return (
     <main className="dashboard-page">
@@ -144,6 +199,33 @@ function Dashboard() {
           </p>
         </div>
 
+        {firstPending && (
+          <div className="pay-banner">
+            <div>
+              <strong>
+                {awaitingPayment.length === 1
+                  ? "Você tem 1 consulta aguardando pagamento."
+                  : `Você tem ${awaitingPayment.length} consultas aguardando pagamento.`}
+              </strong>
+
+              {firstPending.paymentDeadline && (
+                <span>
+                  Conclua até{" "}
+                  {formatTime(firstPending.paymentDeadline)} para
+                  manter o horário reservado.
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goToPayment(firstPending.id)}
+            >
+              Pagar agora
+            </button>
+          </div>
+        )}
+
         <section className="dashboard-next">
           <div className="dashboard-section-title">
             <div>
@@ -162,21 +244,41 @@ function Dashboard() {
           {loading ? (
             <div className="dashboard-empty">Carregando suas consultas...</div>
           ) : nextAppointment ? (
-            <div className="dashboard-appointment">
-              <div className="appointment-date">
-                <span>{formatDate(nextAppointment.date)}</span>
+            <>
+              <div className="dashboard-appointment">
+                <div className="appointment-date">
+                  <span>{formatDate(nextAppointment.date)}</span>
 
-                <strong>{formatTime(nextAppointment.date)}</strong>
+                  <strong>{formatTime(nextAppointment.date)}</strong>
+                </div>
+
+                <div className="appointment-info">
+                  <strong>{nextAppointment.service.name}</strong>
+
+                  <span>{formatModality(nextAppointment.modality)}</span>
+
+                  <small>{formatStatus(nextAppointment.status)}</small>
+
+                  {nextAppointment.payment && (
+                    <span
+                      className={`pay-badge ${nextAppointment.payment.status.toLowerCase()}`}
+                    >
+                      {PAYMENT_LABELS[nextAppointment.payment.status]}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="appointment-info">
-                <strong>{nextAppointment.service.name}</strong>
-
-                <span>{formatModality(nextAppointment.modality)}</span>
-
-                <small>{formatStatus(nextAppointment.status)}</small>
-              </div>
-            </div>
+              {needsPayment(nextAppointment) && (
+                <button
+                  type="button"
+                  className="pay-inline-button"
+                  onClick={() => goToPayment(nextAppointment.id)}
+                >
+                  Pagar agora
+                </button>
+              )}
+            </>
           ) : (
             <div className="dashboard-empty">
               <strong>Nenhuma consulta agendada</strong>
@@ -232,6 +334,61 @@ function Dashboard() {
             <button type="button">Ver meu perfil</button>
           </article>
         </section>
+
+        {!loading && history.length > 0 && (
+          <section className="pay-history">
+            <div className="pay-history-title">
+              <span>Histórico</span>
+              <h2>Minhas consultas</h2>
+            </div>
+
+            <ul>
+              {history.map((appointment) => (
+                <li key={appointment.id}>
+                  <div className="pay-history-main">
+                    <strong>
+                      {formatShortDate(appointment.date)} às{" "}
+                      {formatTime(appointment.date)}
+                    </strong>
+
+                    <span>
+                      {appointment.service.name} ·{" "}
+                      {appointment.modality === "ONLINE"
+                        ? "Online"
+                        : "Presencial"}
+                    </span>
+                  </div>
+
+                  <div className="pay-history-status">
+                    <span
+                      className={`pay-badge consult-${appointment.status.toLowerCase()}`}
+                    >
+                      {formatStatus(appointment.status)}
+                    </span>
+
+                    {appointment.payment && (
+                      <span
+                        className={`pay-badge ${appointment.payment.status.toLowerCase()}`}
+                      >
+                        {PAYMENT_LABELS[appointment.payment.status]}
+                      </span>
+                    )}
+
+                    {needsPayment(appointment) && (
+                      <button
+                        type="button"
+                        className="pay-link-button"
+                        onClick={() => goToPayment(appointment.id)}
+                      >
+                        Pagar
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </section>
     </main>
   );

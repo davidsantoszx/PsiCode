@@ -1,6 +1,11 @@
 import { Router } from "express";
 import { prisma } from "../config/prisma.js";
 import {
+  expireUnpaidAppointments,
+  holdDeadline,
+} from "../config/booking.js";
+import { getClinicSettings } from "../config/clinic.js";
+import {
   authenticateToken,
   AuthRequest,
 } from "../middleware/auth.middleware.js";
@@ -9,12 +14,17 @@ const router = Router();
 
 /*
  * CONSULTAS DO PACIENTE
+ *
+ * Cada consulta aguardando pagamento traz o prazo
+ * (paymentDeadline) para a tela mostrar a contagem.
  */
 router.get(
   "/me",
   authenticateToken,
   async (req: AuthRequest, res) => {
     try {
+      await expireUnpaidAppointments();
+
       const appointments =
         await prisma.appointment.findMany({
           where: {
@@ -29,7 +39,16 @@ router.get(
           },
         });
 
-      return res.json(appointments);
+      const result = appointments.map((appointment) => ({
+        ...appointment,
+        paymentDeadline:
+          appointment.status === "PENDING" &&
+          appointment.payment?.status === "PENDING"
+            ? holdDeadline(appointment.createdAt)
+            : null,
+      }));
+
+      return res.json(result);
     } catch (error) {
       console.error(error);
 
@@ -53,6 +72,8 @@ router.get(
           message: "Acesso permitido apenas para psicologa",
         });
       }
+
+      await expireUnpaidAppointments();
 
       const appointments =
         await prisma.appointment.findMany({
@@ -86,6 +107,9 @@ router.get(
 
 /*
  * CRIAR CONSULTA
+ *
+ * A consulta nasce PENDING (horario reservado) e so vira
+ * CONFIRMED depois do pagamento.
  */
 router.post(
   "/",
@@ -112,6 +136,23 @@ router.post(
       ) {
         return res.status(400).json({
           message: "Modalidade invalida",
+        });
+      }
+
+      /*
+       * A psicologa pode desativar uma modalidade na tela
+       * Consultorio. Nesse caso ela nao aceita novos
+       * agendamentos.
+       */
+      const clinic = await getClinicSettings();
+
+      if (
+        (modality === "ONLINE" && !clinic.onlineEnabled) ||
+        (modality === "IN_PERSON" && !clinic.inPersonEnabled)
+      ) {
+        return res.status(400).json({
+          message:
+            "Esta modalidade de atendimento nao esta disponivel no momento",
         });
       }
 
@@ -144,19 +185,55 @@ router.post(
       }
 
       /*
+       * Libera horarios de reservas vencidas antes de
+       * verificar conflito.
+       */
+      await expireUnpaidAppointments();
+
+      /*
        * Evita dois atendimentos no mesmo horario.
        */
-      const existingAppointment =
-        await prisma.appointment.findFirst({
+      const appointmentEnd = new Date(
+        appointmentDate.getTime() +
+          service.duration * 60 * 1000,
+      );
+
+      const existingAppointments =
+        await prisma.appointment.findMany({
           where: {
-            date: appointmentDate,
             status: {
               not: "CANCELLED",
             },
+            date: {
+              lt: appointmentEnd,
+            },
+          },
+          include: {
+            service: true,
           },
         });
 
-      if (existingAppointment) {
+      const hasConflict = existingAppointments.some(
+        (existingAppointment) => {
+          const existingStart = new Date(
+            existingAppointment.date,
+          );
+
+          const existingEnd = new Date(
+            existingStart.getTime() +
+              existingAppointment.service.duration *
+                60 *
+                1000,
+          );
+
+          return (
+            appointmentDate < existingEnd &&
+            appointmentEnd > existingStart
+          );
+        },
+      );
+
+      if (hasConflict) {
         return res.status(409).json({
           message:
             "Este horario ja esta reservado",
@@ -168,7 +245,7 @@ router.post(
           data: {
             date: appointmentDate,
             modality,
-            status: "CONFIRMED",
+            status: "PENDING",
             notes,
             patientId: req.user!.userId,
             serviceId,
@@ -186,14 +263,110 @@ router.post(
         });
 
       return res.status(201).json({
-        message: "Consulta agendada com sucesso",
-        appointment,
+        message:
+          "Horario reservado. Conclua o pagamento para confirmar.",
+        appointment: {
+          ...appointment,
+          paymentDeadline: holdDeadline(
+            appointment.createdAt,
+          ),
+        },
       });
     } catch (error) {
       console.error(error);
 
       return res.status(500).json({
         message: "Erro ao criar consulta",
+      });
+    }
+  },
+);
+
+/*
+ * CANCELAR CONSULTA (PSICOLOGA)
+ *
+ * Consulta concluida tem registro clinico e nao pode
+ * mais ser cancelada. Pagamento pendente e cancelado
+ * junto; pagamento ja pago permanece PAID (reembolso e
+ * tratado a parte, na tela Financeiro).
+ */
+router.patch(
+  "/:id/cancel",
+  authenticateToken,
+  async (req: AuthRequest, res) => {
+    try {
+      if (req.user!.role !== "PSYCHOLOGIST") {
+        return res.status(403).json({
+          message:
+            "Acesso permitido apenas para psicologa",
+        });
+      }
+
+      const appointmentId = req.params.id;
+
+      if (typeof appointmentId !== "string") {
+        return res.status(400).json({
+          message: "ID da consulta invalido",
+        });
+      }
+
+      const appointment =
+        await prisma.appointment.findUnique({
+          where: {
+            id: appointmentId,
+          },
+        });
+
+      if (!appointment) {
+        return res.status(404).json({
+          message: "Consulta nao encontrada",
+        });
+      }
+
+      if (appointment.status === "CANCELLED") {
+        return res.status(400).json({
+          message: "Consulta ja cancelada",
+        });
+      }
+
+      if (appointment.status === "COMPLETED") {
+        return res.status(400).json({
+          message:
+            "Consulta ja concluida nao pode ser cancelada",
+        });
+      }
+
+      const updatedAppointment =
+        await prisma.$transaction(async (tx) => {
+          await tx.payment.updateMany({
+            where: {
+              appointmentId: appointment.id,
+              status: "PENDING",
+            },
+            data: {
+              status: "CANCELLED",
+            },
+          });
+
+          return tx.appointment.update({
+            where: {
+              id: appointment.id,
+            },
+            data: {
+              status: "CANCELLED",
+            },
+          });
+        });
+
+      return res.json({
+        message: "Consulta cancelada com sucesso",
+        appointment: updatedAppointment,
+      });
+    } catch (error) {
+      console.error(error);
+
+      return res.status(500).json({
+        message: "Erro ao cancelar consulta",
       });
     }
   },
