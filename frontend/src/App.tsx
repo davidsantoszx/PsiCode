@@ -17,6 +17,7 @@ import PsychologistPatientProfile from "./pages/PsychologistPatientProfile";
 import PsychologistSessions from "./pages/PsychologistSessions";
 import PsychologistRecords from "./pages/PsychologistRecords";
 import PsychologistRecordDetail from "./pages/PsychologistRecordDetail";
+import PsychologistAudit from "./pages/PsychologistAudit";
 import PsychologistFinance from "./pages/PsychologistFinance";
 import PsychologistClinic from "./pages/PsychologistClinic";
 import PsychologistReports from "./pages/PsychologistReports";
@@ -88,6 +89,11 @@ function App() {
             <Route
               path="/psicologa/prontuarios"
               element={<PsychologistRecords />}
+            />
+
+            <Route
+              path="/psicologa/prontuarios/acessos"
+              element={<PsychologistAudit />}
             />
 
             <Route

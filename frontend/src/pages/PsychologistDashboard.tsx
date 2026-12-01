@@ -209,7 +209,7 @@ function PsychologistDashboard() {
       AppointmentStatus,
       string
     > = {
-      PENDING: "Pendente",
+      PENDING: "Aguardando pagamento",
       CONFIRMED: "Confirmada",
       COMPLETED: "Concluída",
       CANCELLED: "Cancelada",
@@ -331,12 +331,12 @@ function PsychologistDashboard() {
           </article>
 
           <article>
-            <span>Aguardando confirmação</span>
+            <span>Aguardando pagamento</span>
 
             <strong>{pending.length}</strong>
 
             <small>
-              Precisam de atenção
+              Reservas sem pagamento
             </small>
           </article>
 

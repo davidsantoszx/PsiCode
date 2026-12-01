@@ -18,12 +18,18 @@ export function holdDeadline(createdAt: Date) {
  * delas. A ordem importa: o pagamento e filtrado pelo
  * status da consulta, entao ele vem primeiro.
  *
+ * A consulta cancelada guarda o motivo (UNPAID_EXPIRED) e o
+ * instante do cancelamento, para os relatorios separarem
+ * reserva abandonada de cancelamento feito pela psicologa.
+ *
  * Consultas CONFIRMED (inclusive as antigas, criadas antes
  * desta regra) nunca expiram.
  */
 export async function expireUnpaidAppointments() {
+  const now = new Date();
+
   const cutoff = new Date(
-    Date.now() - HOLD_MINUTES * 60 * 1000,
+    now.getTime() - HOLD_MINUTES * 60 * 1000,
   );
 
   await prisma.$transaction([
@@ -42,7 +48,11 @@ export async function expireUnpaidAppointments() {
         status: "PENDING",
         createdAt: { lt: cutoff },
       },
-      data: { status: "CANCELLED" },
+      data: {
+        status: "CANCELLED",
+        cancelReason: "UNPAID_EXPIRED",
+        cancelledAt: now,
+      },
     }),
   ]);
 }

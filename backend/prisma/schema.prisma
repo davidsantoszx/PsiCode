@@ -30,6 +30,20 @@ enum PaymentStatus {
   CANCELLED
 }
 
+enum CancellationReason {
+  UNPAID_EXPIRED
+  BY_PSYCHOLOGIST
+}
+
+enum AuditAction {
+  SESSION_RECORD_VIEW
+  SESSION_RECORD_CREATE
+  SESSION_RECORD_UPDATE
+  SESSION_RECORD_HISTORY_VIEW
+  PATIENT_RECORD_VIEW
+  ACCESS_DENIED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -41,8 +55,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  appointments   Appointment[]
-  sessionRecords SessionRecord[]
+  appointments          Appointment[]
+  sessionRecords        SessionRecord[]
+  sessionRecordVersions SessionRecordVersion[]
+  auditLogs             AuditLog[]
 }
 
 model Service {
@@ -84,13 +100,15 @@ model Clinic {
 }
 
 model Appointment {
-  id         String              @id @default(uuid())
-  date       DateTime
-  modality   AppointmentModality
-  status     AppointmentStatus   @default(PENDING)
-  notes      String?
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
+  id           String              @id @default(uuid())
+  date         DateTime
+  modality     AppointmentModality
+  status       AppointmentStatus   @default(PENDING)
+  notes        String?
+  cancelReason CancellationReason?
+  cancelledAt  DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 
   patientId  String
   serviceId  String
@@ -129,7 +147,41 @@ model SessionRecord {
   appointment   Appointment @relation(fields: [appointmentId], references: [id])
   patient       User        @relation(fields: [patientId], references: [id])
 
+  versions      SessionRecordVersion[]
+
   @@index([patientId])
+}
+
+model SessionRecordVersion {
+  id              String   @id @default(uuid())
+  version         Int
+  complaint       String?
+  summary         String
+  evolution       String?
+  plan            String?
+  createdAt       DateTime @default(now())
+
+  sessionRecordId String
+  authorId        String?
+
+  sessionRecord   SessionRecord @relation(fields: [sessionRecordId], references: [id])
+  author          User?         @relation(fields: [authorId], references: [id])
+
+  @@unique([sessionRecordId, version])
+}
+
+model AuditLog {
+  id            String      @id @default(uuid())
+  action        AuditAction
+  patientId     String?
+  appointmentId String?
+  createdAt     DateTime    @default(now())
+
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+
+  @@index([patientId, createdAt])
+  @@index([createdAt])
 }
 
 model Article {

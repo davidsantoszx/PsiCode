@@ -16,9 +16,12 @@ type AppointmentStatus =
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
+type CancelReason = "UNPAID_EXPIRED" | "BY_PSYCHOLOGIST";
+
 type Row = {
   date: string;
   status: AppointmentStatus;
+  cancelReason: CancelReason | null;
   modality: "ONLINE" | "IN_PERSON";
   patientId: string;
   service: {
@@ -56,6 +59,8 @@ type Bucket = {
   completed: number;
   open: number;
   cancelled: number;
+  byPsychologist: number;
+  expired: number;
   revenue: number;
 };
 
@@ -73,13 +78,6 @@ const PRESET_LABELS: Record<Preset, string> = {
   LAST_6: "Últimos 6 meses",
   THIS_YEAR: "Este ano",
   CUSTOM: "Personalizado",
-};
-
-const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  PENDING: "Aguardando pagamento",
-  CONFIRMED: "Confirmada",
-  COMPLETED: "Concluída",
-  CANCELLED: "Cancelada",
 };
 
 const WEEKDAY_LABELS = [
@@ -301,6 +299,8 @@ function buildBuckets(range: Range, rows: Row[]) {
       completed: 0,
       open: 0,
       cancelled: 0,
+      byPsychologist: 0,
+      expired: 0,
       revenue: 0,
     });
 
@@ -317,6 +317,14 @@ function buildBuckets(range: Range, rows: Row[]) {
 
     if (row.status === "CANCELLED") {
       bucket.cancelled += 1;
+
+      if (row.cancelReason === "BY_PSYCHOLOGIST") {
+        bucket.byPsychologist += 1;
+      }
+
+      if (row.cancelReason === "UNPAID_EXPIRED") {
+        bucket.expired += 1;
+      }
     } else if (row.status === "COMPLETED") {
       bucket.completed += 1;
     } else {
@@ -503,9 +511,32 @@ function PsychologistReports() {
 
     const total = rows.length;
 
-    const cancelled = rows.filter(
+    const cancelledRows = rows.filter(
       (row) => row.status === "CANCELLED",
+    );
+
+    const cancelled = cancelledRows.length;
+
+    const byPsychologist = cancelledRows.filter(
+      (row) => row.cancelReason === "BY_PSYCHOLOGIST",
     ).length;
+
+    const expired = cancelledRows.filter(
+      (row) => row.cancelReason === "UNPAID_EXPIRED",
+    ).length;
+
+    /*
+     * Cancelamentos anteriores ao registro de motivo.
+     */
+    const unknown = cancelled - byPsychologist - expired;
+
+    /*
+     * Taxa de cancelamento: canceladas pela psicologa sobre as
+     * consultas com desfecho conhecido. Reservas vencidas ficam
+     * de fora (nunca chegaram a ser consultas) e as sem motivo
+     * tambem (nao da para classificar).
+     */
+    const rateBase = total - expired - unknown;
 
     const completedRows = rows.filter(
       (row) => row.status === "COMPLETED",
@@ -543,8 +574,12 @@ function PsychologistReports() {
     return {
       total,
       cancelled,
+      byPsychologist,
+      expired,
+      unknown,
       completed: completedRows.length,
-      cancelRate: total > 0 ? (cancelled / total) * 100 : 0,
+      cancelRate:
+        rateBase > 0 ? (byPsychologist / rateBase) * 100 : 0,
       patientsServed: new Set(
         completedRows.map((row) => row.patientId),
       ).size,
@@ -653,24 +688,49 @@ function PsychologistReports() {
       .filter((item) => (item.day >= 2 && item.day <= 5) || item.value > 0)
       .map(({ key, label, value }) => ({ key, label, value }));
 
-    const statusCounts: Record<AppointmentStatus, number> = {
-      PENDING: 0,
-      CONFIRMED: 0,
-      COMPLETED: 0,
-      CANCELLED: 0,
-    };
+    const countStatus = (status: AppointmentStatus) =>
+      rows.filter((row) => row.status === status).length;
 
-    for (const row of rows) {
-      statusCounts[row.status] += 1;
+    /*
+     * O cancelamento aparece dividido por motivo. A linha
+     * "sem motivo registrado" so existe quando ha cancelamentos
+     * antigos no periodo.
+     */
+    const statuses: BarItem[] = [
+      {
+        key: "PENDING",
+        label: "Aguardando pagamento",
+        value: countStatus("PENDING"),
+      },
+      {
+        key: "CONFIRMED",
+        label: "Confirmada",
+        value: countStatus("CONFIRMED"),
+      },
+      {
+        key: "COMPLETED",
+        label: "Concluída",
+        value: countStatus("COMPLETED"),
+      },
+      {
+        key: "BY_PSYCHOLOGIST",
+        label: "Cancelada pela psicóloga",
+        value: metrics.byPsychologist,
+      },
+      {
+        key: "UNPAID_EXPIRED",
+        label: "Reserva vencida (sem pagamento)",
+        value: metrics.expired,
+      },
+    ];
+
+    if (metrics.unknown > 0) {
+      statuses.push({
+        key: "UNKNOWN",
+        label: "Cancelada (sem motivo registrado)",
+        value: metrics.unknown,
+      });
     }
-
-    const statuses: BarItem[] = (
-      Object.keys(statusCounts) as AppointmentStatus[]
-    ).map((status) => ({
-      key: status,
-      label: STATUS_LABELS[status],
-      value: statusCounts[status],
-    }));
 
     return {
       activeTotal: active.length,
@@ -679,7 +739,7 @@ function PsychologistReports() {
       weekdays,
       statuses,
     };
-  }, [data]);
+  }, [data, metrics]);
 
   /* ---------------------------------------------------------------- */
   /* Exportar CSV                                                      */
@@ -696,6 +756,8 @@ function PsychologistReports() {
       "Realizadas",
       "Em aberto",
       "Canceladas",
+      "Canceladas pela psicóloga",
+      "Reservas vencidas",
       "Receita (R$)",
     ];
 
@@ -705,6 +767,8 @@ function PsychologistReports() {
       String(item.completed),
       String(item.open),
       String(item.cancelled),
+      String(item.byPsychologist),
+      String(item.expired),
       item.revenue.toFixed(2).replace(".", ","),
     ]);
 
@@ -860,6 +924,14 @@ function PsychologistReports() {
             <small>
               Taxa de cancelamento{" "}
               {formatPercent(metrics.cancelRate)}
+            </small>
+
+            <small>
+              Pela psicóloga: {metrics.byPsychologist} · Vencidas:{" "}
+              {metrics.expired}
+              {metrics.unknown > 0
+                ? ` · Sem motivo: ${metrics.unknown}`
+                : ""}
             </small>
           </article>
 
@@ -1031,6 +1103,8 @@ function PsychologistReports() {
                       <th>Realizadas</th>
                       <th>Em aberto</th>
                       <th>Canceladas</th>
+                      <th>Pela psicóloga</th>
+                      <th>Reserva vencida</th>
                       <th>Receita</th>
                     </tr>
                   </thead>
@@ -1049,6 +1123,8 @@ function PsychologistReports() {
                         <td>{item.completed}</td>
                         <td>{item.open}</td>
                         <td>{item.cancelled}</td>
+                        <td>{item.byPsychologist}</td>
+                        <td>{item.expired}</td>
 
                         <td>{formatCurrency(item.revenue)}</td>
                       </tr>
@@ -1124,9 +1200,11 @@ function PsychologistReports() {
 
         <p className="reports-note">
           Atendimentos por modalidade, dia e serviço consideram só
-          consultas não canceladas. A taxa de cancelamento inclui
-          as reservas que venceram sem pagamento, porque o sistema
-          as cancela automaticamente. A receita segue a data da
+          consultas não canceladas. A taxa de cancelamento é o
+          número de consultas canceladas pela psicóloga dividido
+          pelas consultas com desfecho conhecido: reservas vencidas
+          sem pagamento e cancelamentos anteriores ao registro de
+          motivo ficam fora do cálculo. A receita segue a data da
           consulta, como na tela Financeiro.
         </p>
       </section>

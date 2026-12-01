@@ -104,6 +104,7 @@ router.get("/", async (req: AuthRequest, res) => {
         select: {
           date: true,
           status: true,
+          cancelReason: true,
           modality: true,
           patientId: true,
           service: {

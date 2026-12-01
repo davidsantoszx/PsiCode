@@ -121,11 +121,21 @@ function PsychologistRecords() {
               Histórico clínico organizado por paciente.
             </p>
           </div>
+
+          <button
+            className="clinical-action-button"
+            onClick={() =>
+              navigate("/psicologa/prontuarios/acessos")
+            }
+          >
+            Registro de acessos
+          </button>
         </header>
 
         <div className="clinical-notice">
           Conteúdo confidencial. Estes dados são visíveis
-          apenas para a psicóloga autenticada.
+          apenas para a psicóloga autenticada, e cada acesso
+          fica registrado.
         </div>
 
         {message && (

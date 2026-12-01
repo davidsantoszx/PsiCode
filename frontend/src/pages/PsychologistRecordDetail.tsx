@@ -17,6 +17,9 @@ type SessionEntry = {
   plan: string | null;
   createdAt: string;
   updatedAt: string;
+  _count: {
+    versions: number;
+  };
   appointment: {
     id: string;
     date: string;
@@ -37,11 +40,33 @@ type PatientRecord = {
   records: SessionEntry[];
 };
 
+type RecordVersion = {
+  version: number;
+  complaint: string | null;
+  summary: string;
+  evolution: string | null;
+  plan: string | null;
+  createdAt: string;
+  author: {
+    name: string;
+  } | null;
+};
+
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+  }).format(new Date(date));
+}
+
+function formatDateTime(date: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(new Date(date));
 }
 
@@ -77,9 +102,29 @@ function PsychologistRecordDetail() {
   const [editor, setEditor] =
     useState<EditorTarget | null>(null);
 
+  /*
+   * Historico de versoes: um registro aberto por vez.
+   */
+  const [historyFor, setHistoryFor] = useState<string | null>(
+    null,
+  );
+
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+
+  const [historyData, setHistoryData] = useState<
+    RecordVersion[]
+  >([]);
+
   useEffect(() => {
     loadRecord();
   }, [id]);
+
+  function clearSessionAndGoToLogin() {
+    localStorage.removeItem("psicode_token");
+    localStorage.removeItem("psicode_user");
+    navigate("/login");
+  }
 
   async function loadRecord() {
     const token = localStorage.getItem("psicode_token");
@@ -103,9 +148,7 @@ function PsychologistRecordDetail() {
       );
 
       if (response.status === 401) {
-        localStorage.removeItem("psicode_token");
-        localStorage.removeItem("psicode_user");
-        navigate("/login");
+        clearSessionAndGoToLogin();
         return;
       }
 
@@ -130,6 +173,55 @@ function PsychologistRecordDetail() {
     }
   }
 
+  async function toggleHistory(appointmentId: string) {
+    if (historyFor === appointmentId) {
+      setHistoryFor(null);
+      return;
+    }
+
+    const token = localStorage.getItem("psicode_token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      setHistoryFor(appointmentId);
+      setHistoryLoading(true);
+      setHistoryError("");
+      setHistoryData([]);
+
+      const response = await fetch(
+        `${API_URL}/clinical/sessions/${appointmentId}/history`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      if (response.status === 401) {
+        clearSessionAndGoToLogin();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Erro ao buscar histórico");
+      }
+
+      setHistoryData(await response.json());
+    } catch (error) {
+      console.error(error);
+
+      setHistoryError(
+        "Não foi possível carregar o histórico de versões.",
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
   function openEditor(entry: SessionEntry) {
     if (!patient) {
       return;
@@ -147,6 +239,7 @@ function PsychologistRecordDetail() {
 
   function handleSaved() {
     setEditor(null);
+    setHistoryFor(null);
     setMessage("Registro salvo com sucesso.");
     loadRecord();
   }
@@ -171,6 +264,95 @@ function PsychologistRecordDetail() {
       last: records[0].appointment.date,
     };
   }, [patient]);
+
+  function renderHistory(entry: SessionEntry) {
+    if (entry._count.versions <= 1) {
+      return null;
+    }
+
+    const open = historyFor === entry.appointment.id;
+
+    return (
+      <div className="clinical-history">
+        <button
+          className="clinical-action-button"
+          onClick={() => toggleHistory(entry.appointment.id)}
+        >
+          {open
+            ? "Ocultar histórico"
+            : `Histórico de versões (${entry._count.versions})`}
+        </button>
+
+        {open &&
+          (historyLoading ? (
+            <p className="clinical-history-note">
+              Carregando histórico...
+            </p>
+          ) : historyError ? (
+            <p className="clinical-history-note error">
+              {historyError}
+            </p>
+          ) : (
+            <ul className="clinical-versions">
+              {historyData.map((version, index) => (
+                <li
+                  key={version.version}
+                  className="clinical-version"
+                >
+                  <div className="clinical-version-head">
+                    <strong>
+                      Versão {version.version}
+                      {index === 0 && (
+                        <span className="clinical-version-current">
+                          atual
+                        </span>
+                      )}
+                    </strong>
+
+                    <span>
+                      {formatDateTime(version.createdAt)}
+                      {version.author
+                        ? ` · ${version.author.name}`
+                        : " · autoria não registrada"}
+                    </span>
+                  </div>
+
+                  {version.complaint && (
+                    <div className="clinical-record-section">
+                      <span>Queixa / demanda principal</span>
+
+                      <p>{version.complaint}</p>
+                    </div>
+                  )}
+
+                  <div className="clinical-record-section">
+                    <span>Registro da sessão</span>
+
+                    <p>{version.summary}</p>
+                  </div>
+
+                  {version.evolution && (
+                    <div className="clinical-record-section">
+                      <span>Evolução</span>
+
+                      <p>{version.evolution}</p>
+                    </div>
+                  )}
+
+                  {version.plan && (
+                    <div className="clinical-record-section">
+                      <span>Plano e próximos passos</span>
+
+                      <p>{version.plan}</p>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ))}
+      </div>
+    );
+  }
 
   function renderContent() {
     if (loading) {
@@ -203,7 +385,8 @@ function PsychologistRecordDetail() {
       <>
         <div className="clinical-notice">
           Conteúdo confidencial. Estes dados são visíveis
-          apenas para a psicóloga autenticada.
+          apenas para a psicóloga autenticada, e cada acesso
+          fica registrado.
         </div>
 
         <section className="psychologist-stats clinical-stats-3">
@@ -338,6 +521,8 @@ function PsychologistRecordDetail() {
                       às {formatTime(entry.updatedAt)}
                     </small>
                   )}
+
+                  {renderHistory(entry)}
                 </article>
               ))}
             </div>

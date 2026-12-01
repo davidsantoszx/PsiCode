@@ -341,3 +341,136 @@
     flex-direction: column;
   }
 }
+
+/* ---------- Historico de versoes ---------- */
+
+.clinical-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.clinical-history {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed #e1e8e3;
+}
+
+.clinical-history-note {
+  margin: 12px 0 0;
+  color: #8a9892;
+  font-size: 11px;
+}
+
+.clinical-history-note.error {
+  color: #a16c6c;
+}
+
+.clinical-versions {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clinical-version {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e9eeeb;
+  border-radius: 10px;
+  background: #f9fbf9;
+}
+
+.clinical-version:first-child {
+  margin-top: 0;
+}
+
+.clinical-version-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.clinical-version-head strong {
+  color: #30483d;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.clinical-version-head span {
+  color: #9aa59f;
+  font-size: 10px;
+}
+
+.clinical-version-current {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f2eb;
+  color: #4f765f;
+  font-size: 9px;
+  font-weight: 400;
+}
+
+/* ---------- Registro de acessos ---------- */
+
+.audit-action {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #edf4ef;
+  color: #5d806e;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.audit-action.denied {
+  background: #f5eaea;
+  color: #9a6262;
+}
+
+.audit-patient-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #5d806e;
+  cursor: pointer;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.audit-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 24px;
+  border-top: 1px solid #e9eeeb;
+  color: #8a9892;
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  .clinical-version {
+    padding: 12px;
+  }
+
+  .audit-pager {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .audit-pager .clinical-action-button {
+    padding: 11px 14px;
+  }
+
+  .psychologist-topbar > .clinical-action-button {
+    align-self: stretch;
+    padding: 11px 14px;
+    text-align: center;
+  }
+}

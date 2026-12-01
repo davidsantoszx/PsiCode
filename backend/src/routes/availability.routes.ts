@@ -1,5 +1,13 @@
 import { Router } from "express";
 import { prisma } from "../config/prisma.js";
+import { expireUnpaidAppointments } from "../config/booking.js";
+import {
+  clinicDayOfWeek,
+  clinicDayRange,
+  clinicInstant,
+  isRealDate,
+  timeToMinutes,
+} from "../config/time.js";
 import {
   authenticateToken,
   AuthRequest,
@@ -54,26 +62,33 @@ router.get(
  * HORARIOS DISPONIVEIS PARA UMA DATA
  *
  * GET /api/availability?date=2026-11-17&serviceId=ID
+ *
+ * Todos os horarios sao de Brasilia (ver config/time.ts).
+ * Horarios que ja passaram (no dia de hoje) nao sao
+ * oferecidos.
  */
 router.get("/", async (req, res) => {
   try {
     const { date, serviceId } = req.query;
 
-    if (!date || !serviceId) {
+    if (
+      typeof date !== "string" ||
+      typeof serviceId !== "string" ||
+      !date ||
+      !serviceId
+    ) {
       return res.status(400).json({
         message: "Data e servico sao obrigatorios",
       });
     }
 
-    const selectedDate = new Date(`${date}T00:00:00`);
-
-    if (Number.isNaN(selectedDate.getTime())) {
+    if (!isRealDate(date)) {
       return res.status(400).json({
         message: "Data invalida",
       });
     }
 
-    const dayOfWeek = selectedDate.getDay();
+    const dayOfWeek = clinicDayOfWeek(date);
 
     const availability = await prisma.availability.findMany({
       where: {
@@ -87,7 +102,7 @@ router.get("/", async (req, res) => {
 
     const service = await prisma.service.findFirst({
       where: {
-        id: String(serviceId),
+        id: serviceId,
         active: true,
       },
     });
@@ -98,11 +113,18 @@ router.get("/", async (req, res) => {
       });
     }
 
+    /*
+     * Libera horarios de reservas vencidas antes de calcular.
+     */
+    await expireUnpaidAppointments();
+
+    const range = clinicDayRange(date);
+
     const appointments = await prisma.appointment.findMany({
       where: {
         date: {
-          gte: new Date(`${date}T00:00:00`),
-          lt: new Date(`${date}T23:59:59`),
+          gte: range.start,
+          lt: range.end,
         },
         status: {
           not: "CANCELLED",
@@ -113,19 +135,12 @@ router.get("/", async (req, res) => {
       },
     });
 
+    const now = new Date();
     const slots: string[] = [];
 
     for (const period of availability) {
-      let [hour, minute] = period.startTime
-        .split(":")
-        .map(Number);
-
-      const [endHour, endMinute] = period.endTime
-        .split(":")
-        .map(Number);
-
-      const startMinutes = hour * 60 + minute;
-      const endMinutes = endHour * 60 + endMinute;
+      const startMinutes = timeToMinutes(period.startTime);
+      const endMinutes = timeToMinutes(period.endTime);
 
       let currentMinutes = startMinutes;
 
@@ -139,9 +154,7 @@ router.get("/", async (req, res) => {
           slotMinute,
         ).padStart(2, "0")}`;
 
-        const slotStart = new Date(
-          `${date}T${time}:00`,
-        );
+        const slotStart = clinicInstant(date, time);
 
         const slotEnd = new Date(
           slotStart.getTime() +
@@ -168,7 +181,7 @@ router.get("/", async (req, res) => {
           },
         );
 
-        if (!occupied) {
+        if (!occupied && slotStart > now) {
           slots.push(time);
         }
 

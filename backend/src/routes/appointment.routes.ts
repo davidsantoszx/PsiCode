@@ -6,11 +6,22 @@ import {
 } from "../config/booking.js";
 import { getClinicSettings } from "../config/clinic.js";
 import {
+  clinicParts,
+  parseClinicDateTime,
+  timeToMinutes,
+} from "../config/time.js";
+import {
   authenticateToken,
   AuthRequest,
 } from "../middleware/auth.middleware.js";
 
 const router = Router();
+
+/*
+ * Maior duracao de servico considerada ao procurar conflitos
+ * (um dia inteiro, por seguranca). Limita a busca no banco.
+ */
+const CONFLICT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /*
  * CONSULTAS DO PACIENTE
@@ -110,6 +121,14 @@ router.get(
  *
  * A consulta nasce PENDING (horario reservado) e so vira
  * CONFIRMED depois do pagamento.
+ *
+ * - A data sem fuso ("2026-12-01T09:00:00") e interpretada
+ *   como horario de Brasilia, nao do servidor.
+ * - O horario precisa coincidir com um dos oferecidos em
+ *   GET /api/availability.
+ * - A verificacao de conflito e a criacao rodam numa
+ *   transacao com bloqueio, entao dois pedidos simultaneos
+ *   para o mesmo horario nunca passam juntos.
  */
 router.post(
   "/",
@@ -121,12 +140,18 @@ router.post(
         date,
         modality,
         notes,
-      } = req.body;
+      } = req.body ?? {};
 
       if (!serviceId || !date || !modality) {
         return res.status(400).json({
           message:
             "Servico, data e modalidade sao obrigatorios",
+        });
+      }
+
+      if (typeof serviceId !== "string") {
+        return res.status(400).json({
+          message: "Servico invalido",
         });
       }
 
@@ -156,9 +181,18 @@ router.post(
         });
       }
 
-      const appointmentDate = new Date(date);
+      const appointmentDate = parseClinicDateTime(date);
 
-      if (Number.isNaN(appointmentDate.getTime())) {
+      if (!appointmentDate) {
+        return res.status(400).json({
+          message: "Data invalida",
+        });
+      }
+
+      /*
+       * Horarios sao sempre em minutos cheios.
+       */
+      if (appointmentDate.getTime() % 60000 !== 0) {
         return res.status(400).json({
           message: "Data invalida",
         });
@@ -185,82 +219,131 @@ router.post(
       }
 
       /*
+       * O horario precisa estar dentro de um periodo de
+       * atendimento e coincidir com um dos horarios
+       * oferecidos (inicio do periodo + multiplos da
+       * duracao do servico).
+       */
+      const parts = clinicParts(appointmentDate);
+
+      const periods = await prisma.availability.findMany({
+        where: {
+          dayOfWeek: parts.dayOfWeek,
+          active: true,
+        },
+      });
+
+      const insideAvailability = periods.some((period) => {
+        const start = timeToMinutes(period.startTime);
+        const end = timeToMinutes(period.endTime);
+
+        return (
+          parts.minutes >= start &&
+          parts.minutes + service.duration <= end &&
+          (parts.minutes - start) % service.duration === 0
+        );
+      });
+
+      if (!insideAvailability) {
+        return res.status(400).json({
+          message:
+            "Este horario esta fora dos horarios de atendimento",
+        });
+      }
+
+      /*
        * Libera horarios de reservas vencidas antes de
        * verificar conflito.
        */
       await expireUnpaidAppointments();
 
-      /*
-       * Evita dois atendimentos no mesmo horario.
-       */
       const appointmentEnd = new Date(
         appointmentDate.getTime() +
           service.duration * 60 * 1000,
       );
 
-      const existingAppointments =
-        await prisma.appointment.findMany({
-          where: {
-            status: {
-              not: "CANCELLED",
+      const windowStart = new Date(
+        appointmentDate.getTime() - CONFLICT_WINDOW_MS,
+      );
+
+      const appointment = await prisma.$transaction(
+        async (tx) => {
+          /*
+           * Bloqueio de transacao: so um agendamento por vez
+           * passa daqui ate o fim da transacao. O bloqueio e
+           * liberado sozinho no commit ou no rollback.
+           */
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('psicode:booking'))`;
+
+          const existingAppointments =
+            await tx.appointment.findMany({
+              where: {
+                status: {
+                  not: "CANCELLED",
+                },
+                date: {
+                  gt: windowStart,
+                  lt: appointmentEnd,
+                },
+              },
+              include: {
+                service: true,
+              },
+            });
+
+          const hasConflict = existingAppointments.some(
+            (existingAppointment) => {
+              const existingStart = new Date(
+                existingAppointment.date,
+              );
+
+              const existingEnd = new Date(
+                existingStart.getTime() +
+                  existingAppointment.service.duration *
+                    60 *
+                    1000,
+              );
+
+              return (
+                appointmentDate < existingEnd &&
+                appointmentEnd > existingStart
+              );
             },
-            date: {
-              lt: appointmentEnd,
+          );
+
+          if (hasConflict) {
+            return null;
+          }
+
+          return tx.appointment.create({
+            data: {
+              date: appointmentDate,
+              modality,
+              status: "PENDING",
+              notes,
+              patientId: req.user!.userId,
+              serviceId: service.id,
+              payment: {
+                create: {
+                  amount: service.price,
+                  status: "PENDING",
+                },
+              },
             },
-          },
-          include: {
-            service: true,
-          },
-        });
-
-      const hasConflict = existingAppointments.some(
-        (existingAppointment) => {
-          const existingStart = new Date(
-            existingAppointment.date,
-          );
-
-          const existingEnd = new Date(
-            existingStart.getTime() +
-              existingAppointment.service.duration *
-                60 *
-                1000,
-          );
-
-          return (
-            appointmentDate < existingEnd &&
-            appointmentEnd > existingStart
-          );
+            include: {
+              service: true,
+              payment: true,
+            },
+          });
         },
       );
 
-      if (hasConflict) {
+      if (!appointment) {
         return res.status(409).json({
           message:
             "Este horario ja esta reservado",
         });
       }
-
-      const appointment =
-        await prisma.appointment.create({
-          data: {
-            date: appointmentDate,
-            modality,
-            status: "PENDING",
-            notes,
-            patientId: req.user!.userId,
-            serviceId,
-            payment: {
-              create: {
-                amount: service.price,
-                status: "PENDING",
-              },
-            },
-          },
-          include: {
-            service: true,
-            payment: true,
-          },
-        });
 
       return res.status(201).json({
         message:
@@ -289,6 +372,9 @@ router.post(
  * mais ser cancelada. Pagamento pendente e cancelado
  * junto; pagamento ja pago permanece PAID (reembolso e
  * tratado a parte, na tela Financeiro).
+ *
+ * O cancelamento guarda o motivo (BY_PSYCHOLOGIST) e o
+ * instante, para os relatorios.
  */
 router.patch(
   "/:id/cancel",
@@ -354,6 +440,8 @@ router.patch(
             },
             data: {
               status: "CANCELLED",
+              cancelReason: "BY_PSYCHOLOGIST",
+              cancelledAt: new Date(),
             },
           });
         });
