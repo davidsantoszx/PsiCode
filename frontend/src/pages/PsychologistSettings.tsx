@@ -94,6 +94,19 @@ function syncStoredUser(account: Account) {
   }
 }
 
+/*
+ * Quando a versao da sessao muda (troca de senha, encerrar
+ * outras sessoes), a API devolve um token novo. Sem guarda-lo,
+ * este aparelho tambem seria deslogado.
+ */
+function storeNewToken(data: unknown) {
+  const token = (data as { token?: unknown } | null)?.token;
+
+  if (typeof token === "string" && token) {
+    localStorage.setItem("psicode_token", token);
+  }
+}
+
 function PsychologistSettings() {
   const navigate = useNavigate();
 
@@ -117,8 +130,11 @@ function PsychologistSettings() {
   const [passwordNotice, setPasswordNotice] =
     useState<Notice | null>(null);
 
+  const [sessionNotice, setSessionNotice] =
+    useState<Notice | null>(null);
+
   const [saving, setSaving] = useState<
-    "PROFILE" | "PASSWORD" | null
+    "PROFILE" | "PASSWORD" | "SESSIONS" | null
   >(null);
 
   useEffect(() => {
@@ -133,11 +149,12 @@ function PsychologistSettings() {
 
   /*
    * Chamada autenticada. Em sessao expirada, volta ao login.
-   * Senha incorreta chega como 403, entao nao desloga.
+   * Senha incorreta chega como 403 e excesso de tentativas
+   * como 429, entao nenhum dos dois desloga.
    */
   async function request(
     path: string,
-    method: "GET" | "PATCH" | "PUT" = "GET",
+    method: "GET" | "PATCH" | "PUT" | "POST" = "GET",
     body?: unknown,
   ) {
     const token = localStorage.getItem("psicode_token");
@@ -192,7 +209,8 @@ function PsychologistSettings() {
 
   const emailChanged =
     account !== null &&
-    profile.email.trim() !== account.email;
+    profile.email.trim().toLowerCase() !==
+      account.email.toLowerCase();
 
   async function saveProfile(
     event: React.FormEvent<HTMLFormElement>,
@@ -312,16 +330,18 @@ function PsychologistSettings() {
       setSaving("PASSWORD");
       setPasswordNotice(null);
 
-      await request("/account/password", "PUT", {
+      const data = await request("/account/password", "PUT", {
         currentPassword: passwords.current,
         newPassword: passwords.next,
       });
+
+      storeNewToken(data);
 
       setPasswords(EMPTY_PASSWORD);
 
       setPasswordNotice({
         type: "ok",
-        text: "Senha alterada com sucesso.",
+        text: "Senha alterada. As sessões em outros aparelhos foram encerradas.",
       });
     } catch (error) {
       setPasswordNotice({
@@ -330,6 +350,40 @@ function PsychologistSettings() {
           error instanceof Error
             ? error.message
             : "Erro ao alterar a senha.",
+      });
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  async function logoutOtherSessions() {
+    const confirmed = window.confirm(
+      "Encerrar a sessão em todos os outros aparelhos? Este aparelho continua conectado.",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setSaving("SESSIONS");
+      setSessionNotice(null);
+
+      const data = await request("/account/logout-all", "POST");
+
+      storeNewToken(data);
+
+      setSessionNotice({
+        type: "ok",
+        text: "As sessões em outros aparelhos foram encerradas.",
+      });
+    } catch (error) {
+      setSessionNotice({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Erro ao encerrar as sessões.",
       });
     } finally {
       setSaving(null);
@@ -589,6 +643,14 @@ function PsychologistSettings() {
               atendimento ficam na tela Consultório.
             </p>
 
+            <p>
+              Entrou em um computador emprestado ou perdeu um
+              aparelho? Encerre as sessões abertas em todos os
+              outros aparelhos. Este continua conectado.
+            </p>
+
+            {renderNotice(sessionNotice)}
+
             <div className="settings-about-actions">
               <button
                 type="button"
@@ -598,6 +660,17 @@ function PsychologistSettings() {
                 }
               >
                 Ir para Consultório
+              </button>
+
+              <button
+                type="button"
+                className="settings-link-button"
+                disabled={saving === "SESSIONS"}
+                onClick={logoutOtherSessions}
+              >
+                {saving === "SESSIONS"
+                  ? "Encerrando..."
+                  : "Encerrar sessões em outros aparelhos"}
               </button>
 
               <button

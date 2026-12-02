@@ -1,20 +1,90 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { prisma } from "../config/prisma.js";
-import { authenticateToken, AuthRequest } from "../middleware/auth.middleware.js";
+import { signToken } from "../config/token.js";
+import {
+  MINUTE,
+  blockedMessage,
+  clearHits,
+  recordHit,
+  secondsUntilUnblocked,
+} from "../config/rateLimit.js";
+import {
+  authenticateToken,
+  AuthRequest,
+} from "../middleware/auth.middleware.js";
 
 const router = Router();
 
-const JWT_SECRET = process.env.JWT_SECRET;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET nao configurado no .env");
+const MIN_NAME = 2;
+const MAX_NAME = 120;
+const MAX_EMAIL = 120;
+const MAX_PHONE = 30;
+const MIN_PASSWORD = 8;
+
+/*
+ * O bcrypt ignora tudo depois de 72 bytes.
+ */
+const MAX_PASSWORD = 72;
+
+/*
+ * Limites de tentativas.
+ *
+ * Login: o bloqueio por IP + e-mail impede que um atacante
+ * tranque a conta de outra pessoa, porque so afeta a
+ * combinacao dele. O bloqueio so por IP contem varreduras de
+ * muitos e-mails.
+ */
+const LOGIN_WINDOW = 15 * MINUTE;
+const LOGIN_PAIR_LIMIT = 5;
+const LOGIN_IP_LIMIT = 30;
+
+const REGISTER_WINDOW = 60 * MINUTE;
+const REGISTER_LIMIT = 10;
+
+/*
+ * Hash falso: quando o e-mail nao existe, a senha e
+ * comparada com ele para o tempo de resposta nao revelar
+ * quais e-mails tem conta.
+ */
+const DUMMY_HASH = bcrypt.hashSync("psicode-dummy-password", 10);
+
+function readString(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, phone, birthDate } = req.body;
+    const ip = req.ip ?? "unknown";
+    const registerKey = `register:${ip}`;
+
+    const wait = secondsUntilUnblocked(
+      registerKey,
+      REGISTER_LIMIT,
+    );
+
+    if (wait > 0) {
+      res.setHeader("Retry-After", String(wait));
+
+      return res.status(429).json({
+        message: blockedMessage(wait),
+      });
+    }
+
+    /*
+     * Toda tentativa de cadastro conta, com ou sem sucesso.
+     */
+    recordHit(registerKey, REGISTER_WINDOW);
+
+    const body = req.body ?? {};
+
+    const name = readString(body.name);
+    const email = readString(body.email).toLowerCase();
+    const password =
+      typeof body.password === "string" ? body.password : "";
+    const phone = readString(body.phone);
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -22,8 +92,55 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    if (name.length < MIN_NAME || name.length > MAX_NAME) {
+      return res.status(400).json({
+        message: `O nome deve ter entre ${MIN_NAME} e ${MAX_NAME} caracteres`,
+      });
+    }
+
+    if (email.length > MAX_EMAIL || !EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({
+        message: "Informe um e-mail valido",
+      });
+    }
+
+    if (
+      password.length < MIN_PASSWORD ||
+      password.length > MAX_PASSWORD
+    ) {
+      return res.status(400).json({
+        message: `A senha deve ter entre ${MIN_PASSWORD} e ${MAX_PASSWORD} caracteres`,
+      });
+    }
+
+    if (phone.length > MAX_PHONE) {
+      return res.status(400).json({
+        message: `O telefone aceita no maximo ${MAX_PHONE} caracteres`,
+      });
+    }
+
+    let birthDate: Date | undefined;
+
+    if (body.birthDate) {
+      birthDate = new Date(body.birthDate);
+
+      if (Number.isNaN(birthDate.getTime())) {
+        return res.status(400).json({
+          message: "Data de nascimento invalida",
+        });
+      }
+    }
+
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
+      select: {
+        id: true,
+      },
     });
 
     if (existingUser) {
@@ -39,8 +156,8 @@ router.post("/register", async (req, res) => {
         name,
         email,
         password: hashedPassword,
-        phone,
-        birthDate: birthDate ? new Date(birthDate) : undefined,
+        phone: phone || undefined,
+        birthDate,
       },
     });
 
@@ -56,6 +173,16 @@ router.post("/register", async (req, res) => {
   } catch (error) {
     console.error(error);
 
+    /*
+     * Dois cadastros simultaneos com o mesmo e-mail: o banco
+     * recusa o segundo (indice unico).
+     */
+    if ((error as { code?: string }).code === "P2002") {
+      return res.status(409).json({
+        message: "Email ja cadastrado",
+      });
+    }
+
     return res.status(500).json({
       message: "Erro ao criar usuario",
     });
@@ -64,7 +191,12 @@ router.post("/register", async (req, res) => {
 
 router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const body = req.body ?? {};
+
+    const email = readString(body.email).toLowerCase();
+
+    const password =
+      typeof body.password === "string" ? body.password : "";
 
     if (!email || !password) {
       return res.status(400).json({
@@ -72,34 +204,57 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const ip = req.ip ?? "unknown";
+    const pairKey = `login:${ip}:${email}`;
+    const ipKey = `login-ip:${ip}`;
+
+    const wait = Math.max(
+      secondsUntilUnblocked(pairKey, LOGIN_PAIR_LIMIT),
+      secondsUntilUnblocked(ipKey, LOGIN_IP_LIMIT),
+    );
+
+    if (wait > 0) {
+      res.setHeader("Retry-After", String(wait));
+
+      return res.status(429).json({
+        message: blockedMessage(wait),
+      });
+    }
+
+    /*
+     * A busca ignora maiusculas, entao contas antigas
+     * cadastradas com letras maiusculas continuam entrando.
+     */
+    const user = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
     });
 
-    if (!user) {
-      return res.status(401).json({
-        message: "Email ou senha invalidos",
-      });
-    }
-
-    const passwordValid = await bcrypt.compare(password, user.password);
-
-    if (!passwordValid) {
-      return res.status(401).json({
-        message: "Email ou senha invalidos",
-      });
-    }
-
-    const token = jwt.sign(
-      {
-        userId: user.id,
-        role: user.role,
-      },
-      JWT_SECRET,
-      {
-        expiresIn: "7d",
-      }
+    const passwordValid = await bcrypt.compare(
+      password,
+      user?.password ?? DUMMY_HASH,
     );
+
+    if (!user || !passwordValid) {
+      recordHit(pairKey, LOGIN_WINDOW);
+      recordHit(ipKey, LOGIN_WINDOW);
+
+      return res.status(401).json({
+        message: "Email ou senha invalidos",
+      });
+    }
+
+    clearHits(pairKey);
+
+    const token = signToken({
+      id: user.id,
+      role: user.role,
+      tokenVersion: user.tokenVersion,
+    });
 
     return res.json({
       message: "Login realizado com sucesso",
@@ -119,7 +274,6 @@ router.post("/login", async (req, res) => {
     });
   }
 });
-
 
 router.get("/me", authenticateToken, async (req: AuthRequest, res) => {
   try {

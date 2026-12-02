@@ -1,6 +1,14 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { prisma } from "../config/prisma.js";
+import { signToken } from "../config/token.js";
+import {
+  MINUTE,
+  blockedMessage,
+  clearHits,
+  recordHit,
+  secondsUntilUnblocked,
+} from "../config/rateLimit.js";
 import {
   authenticateToken,
   AuthRequest,
@@ -31,6 +39,13 @@ const MIN_PASSWORD = 8;
  */
 const MAX_PASSWORD = 72;
 
+/*
+ * Erros de senha atual (ao trocar a senha ou o e-mail)
+ * contam juntos: 5 erros a cada 15 minutos por usuario.
+ */
+const PASSWORD_WINDOW = 15 * MINUTE;
+const PASSWORD_LIMIT = 5;
+
 const ACCOUNT_SELECT = {
   id: true,
   name: true,
@@ -39,6 +54,10 @@ const ACCOUNT_SELECT = {
   role: true,
   createdAt: true,
 } as const;
+
+function guardKey(userId: string) {
+  return `account-password:${userId}`;
+}
 
 /*
  * MEUS DADOS
@@ -78,7 +97,8 @@ router.get("/", async (req: AuthRequest, res) => {
  * Corpo: { name?, email?, phone?, currentPassword? }
  *
  * Atualiza so os campos enviados. Trocar o e-mail (que e o
- * login) exige a senha atual em currentPassword.
+ * login) exige a senha atual em currentPassword. O e-mail e
+ * sempre salvo em minusculas.
  */
 router.patch("/", async (req: AuthRequest, res) => {
   try {
@@ -137,7 +157,9 @@ router.patch("/", async (req: AuthRequest, res) => {
 
     if (body.email !== undefined) {
       const email =
-        typeof body.email === "string" ? body.email.trim() : "";
+        typeof body.email === "string"
+          ? body.email.trim().toLowerCase()
+          : "";
 
       if (
         email.length > MAX_EMAIL ||
@@ -148,7 +170,7 @@ router.patch("/", async (req: AuthRequest, res) => {
         });
       }
 
-      if (email !== user.email) {
+      if (email !== user.email.toLowerCase()) {
         if (
           typeof body.currentPassword !== "string" ||
           body.currentPassword === ""
@@ -156,6 +178,21 @@ router.patch("/", async (req: AuthRequest, res) => {
           return res.status(400).json({
             message:
               "Informe a senha atual para alterar o e-mail",
+          });
+        }
+
+        const key = guardKey(user.id);
+
+        const wait = secondsUntilUnblocked(
+          key,
+          PASSWORD_LIMIT,
+        );
+
+        if (wait > 0) {
+          res.setHeader("Retry-After", String(wait));
+
+          return res.status(429).json({
+            message: blockedMessage(wait),
           });
         }
 
@@ -169,21 +206,31 @@ router.patch("/", async (req: AuthRequest, res) => {
          * expirada e voltaria ao login.
          */
         if (!passwordValid) {
+          recordHit(key, PASSWORD_WINDOW);
+
           return res.status(403).json({
             message: "Senha atual incorreta",
           });
         }
 
-        const taken = await prisma.user.findUnique({
+        clearHits(key);
+
+        const taken = await prisma.user.findFirst({
           where: {
-            email,
+            email: {
+              equals: email,
+              mode: "insensitive",
+            },
+            id: {
+              not: user.id,
+            },
           },
           select: {
             id: true,
           },
         });
 
-        if (taken && taken.id !== user.id) {
+        if (taken) {
           return res.status(409).json({
             message: "Este e-mail ja esta em uso",
           });
@@ -238,6 +285,11 @@ router.patch("/", async (req: AuthRequest, res) => {
  * PUT /api/account/password
  *
  * Corpo: { currentPassword, newPassword }
+ *
+ * Alem de trocar a senha, soma 1 a versao da sessao: os
+ * tokens emitidos antes (outros aparelhos) deixam de valer.
+ * A resposta traz um token novo para a sessao atual
+ * continuar aberta.
  */
 router.put("/password", async (req: AuthRequest, res) => {
   try {
@@ -281,36 +333,101 @@ router.put("/password", async (req: AuthRequest, res) => {
       });
     }
 
+    const key = guardKey(user.id);
+
+    const wait = secondsUntilUnblocked(key, PASSWORD_LIMIT);
+
+    if (wait > 0) {
+      res.setHeader("Retry-After", String(wait));
+
+      return res.status(429).json({
+        message: blockedMessage(wait),
+      });
+    }
+
     const passwordValid = await bcrypt.compare(
       currentPassword,
       user.password,
     );
 
     if (!passwordValid) {
+      recordHit(key, PASSWORD_WINDOW);
+
       return res.status(403).json({
         message: "Senha atual incorreta",
       });
     }
 
+    clearHits(key);
+
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: {
         id: user.id,
       },
       data: {
         password: hashedPassword,
+        tokenVersion: {
+          increment: 1,
+        },
+      },
+      select: {
+        id: true,
+        role: true,
+        tokenVersion: true,
       },
     });
 
     return res.json({
       message: "Senha alterada com sucesso",
+      token: signToken(updated),
     });
   } catch (error) {
     console.error(error);
 
     return res.status(500).json({
       message: "Erro ao alterar senha",
+    });
+  }
+});
+
+/*
+ * ENCERRAR AS OUTRAS SESSOES
+ *
+ * POST /api/account/logout-all
+ *
+ * Soma 1 a versao da sessao: todos os tokens emitidos antes
+ * (inclusive o desta requisicao) deixam de valer. A resposta
+ * traz um token novo para o aparelho atual continuar aberto.
+ */
+router.post("/logout-all", async (req: AuthRequest, res) => {
+  try {
+    const updated = await prisma.user.update({
+      where: {
+        id: req.user!.userId,
+      },
+      data: {
+        tokenVersion: {
+          increment: 1,
+        },
+      },
+      select: {
+        id: true,
+        role: true,
+        tokenVersion: true,
+      },
+    });
+
+    return res.json({
+      message: "Outras sessoes encerradas",
+      token: signToken(updated),
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Erro ao encerrar as sessoes",
     });
   }
 });
