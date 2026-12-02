@@ -5,7 +5,24 @@ import "../styles/login.css";
 
 const API_URL = "http://localhost:5000/api";
 
+const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 72;
+const MIN_AGE = 18;
+
 type Mode = "login" | "register";
+
+/*
+ * Data mais recente aceita no cadastro (hoje menos 18 anos),
+ * no formato do campo de data ("YYYY-MM-DD"). O backend
+ * confere de novo.
+ */
+function latestAdultBirthDate() {
+  const now = new Date();
+
+  return `${now.getFullYear() - MIN_AGE}-${String(
+    now.getMonth() + 1,
+  ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 
 function Login() {
   const navigate = useNavigate();
@@ -24,6 +41,15 @@ function Login() {
   ) {
     event.preventDefault();
     setMessage("");
+
+    if (mode === "register" && birthDate > latestAdultBirthDate()) {
+      setMessage(
+        `O atendimento é somente para maiores de ${MIN_AGE} anos.`,
+      );
+
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -35,22 +61,20 @@ function Login() {
           },
           body: JSON.stringify({
             name,
-            email,
+            email: email.trim(),
             password,
             phone: phone || undefined,
-            birthDate: birthDate || undefined,
+            birthDate,
           }),
         });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-          throw new Error(data.message || "Erro ao criar conta");
+          throw new Error(data?.message || "Erro ao criar conta");
         }
 
-        setMessage(
-          "Conta criada com sucesso. Agora faca seu login.",
-        );
+        setMessage("Conta criada com sucesso. Agora faça seu login.");
 
         setMode("login");
         setPassword("");
@@ -63,17 +87,15 @@ function Login() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email,
+          email: email.trim(),
           password,
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Erro ao realizar login",
-        );
+        throw new Error(data?.message || "Erro ao realizar login");
       }
 
       localStorage.setItem("psicode_token", data.token);
@@ -82,13 +104,30 @@ function Login() {
         JSON.stringify(data.user),
       );
 
-      navigate("/dashboard");
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Ocorreu um erro inesperado",
+      /*
+       * Cada perfil vai para a sua area.
+       */
+      navigate(
+        data.user?.role === "PSYCHOLOGIST"
+          ? "/psicologa"
+          : "/dashboard",
       );
+    } catch (error) {
+      /*
+       * Falha de rede (servidor fora do ar) chega como
+       * TypeError do fetch.
+       */
+      if (error instanceof TypeError) {
+        setMessage(
+          "Não foi possível conectar ao servidor. Tente novamente em instantes.",
+        );
+      } else {
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Ocorreu um erro inesperado",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -97,6 +136,7 @@ function Login() {
   function switchMode(nextMode: Mode) {
     setMode(nextMode);
     setMessage("");
+    setPassword("");
   }
 
   return (
@@ -202,6 +242,8 @@ function Login() {
                     <input
                       id="name"
                       type="text"
+                      autoComplete="name"
+                      maxLength={120}
                       value={name}
                       onChange={(event) =>
                         setName(event.target.value)
@@ -219,6 +261,8 @@ function Login() {
                     <input
                       id="phone"
                       type="tel"
+                      autoComplete="tel"
+                      maxLength={30}
                       value={phone}
                       onChange={(event) =>
                         setPhone(event.target.value)
@@ -235,10 +279,14 @@ function Login() {
                     <input
                       id="birthDate"
                       type="date"
+                      autoComplete="bday"
+                      min="1900-01-01"
+                      max={latestAdultBirthDate()}
                       value={birthDate}
                       onChange={(event) =>
                         setBirthDate(event.target.value)
                       }
+                      required
                     />
                   </div>
 
@@ -253,6 +301,8 @@ function Login() {
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
+                  maxLength={120}
                   value={email}
                   onChange={(event) =>
                     setEmail(event.target.value)
@@ -270,18 +320,34 @@ function Login() {
                 <input
                   id="password"
                   type="password"
+                  autoComplete={
+                    mode === "login"
+                      ? "current-password"
+                      : "new-password"
+                  }
                   value={password}
                   onChange={(event) =>
                     setPassword(event.target.value)
                   }
                   required
-                  minLength={6}
+                  minLength={
+                    mode === "register" ? MIN_PASSWORD : undefined
+                  }
+                  maxLength={MAX_PASSWORD}
                   placeholder="••••••••"
                 />
               </div>
 
+              {mode === "register" && (
+                <p className="login-hint">
+                  A senha deve ter de {MIN_PASSWORD} a{" "}
+                  {MAX_PASSWORD} caracteres. O atendimento é
+                  somente para maiores de {MIN_AGE} anos.
+                </p>
+              )}
+
               {message && (
-                <div className="login-message">
+                <div className="login-message" role="alert">
                   {message}
                 </div>
               )}

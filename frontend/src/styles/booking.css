@@ -230,3 +230,68 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Horarios compactos ---------- */
+
+/*
+ * Os horarios (08:00, 08:50...) usavam os mesmos cartoes
+ * grandes dos servicos. Aqui viram botoes compactos.
+ */
+.booking-date-fields .booking-options {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.booking-date-fields .booking-options button {
+  min-height: 0;
+  padding: 12px 8px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.booking-date-fields p {
+  margin: 0;
+  color: #819089;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- Ajustes de celular ---------- */
+
+@media (max-width: 650px) {
+  .booking-container {
+    padding: 28px 0 70px;
+  }
+
+  .booking-header {
+    margin-top: 36px;
+  }
+
+  .booking-form {
+    margin-top: 40px;
+  }
+
+  .booking-section {
+    padding: 26px 0;
+  }
+
+  .booking-services button,
+  .booking-options button {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .booking-back {
+    padding: 10px 0;
+  }
+
+  /* 16px evita o zoom automatico ao focar um campo no iPhone */
+  .booking-date-fields input {
+    font-size: 16px;
+  }
+
+  .booking-submit {
+    padding: 17px;
+    font-size: 14px;
+  }
+}

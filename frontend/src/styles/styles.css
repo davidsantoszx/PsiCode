@@ -262,3 +262,147 @@ input {
     flex-wrap: wrap;
   }
 }
+
+/* ---------- Home: menu e ajustes de celular ---------- */
+
+.home-nav {
+  position: relative;
+}
+
+.home-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-menu-toggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #b8cec1;
+  border-radius: 50%;
+  background: transparent;
+  color: #557366;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.home-mobile-menu {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.home-about {
+  scroll-margin-top: 16px;
+}
+
+@media (max-width: 800px) {
+  .home-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .home-mobile-menu {
+    position: absolute;
+    top: calc(100% - 8px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    border: 1px solid #e1e8e3;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 16px 40px rgba(48, 72, 61, 0.1);
+  }
+
+  .home-mobile-menu a {
+    padding: 14px 16px;
+    border-radius: 12px;
+    color: #4b6258;
+    font-size: 14px;
+    text-decoration: none;
+  }
+
+  .home-mobile-menu a:hover {
+    background: #f1f6f3;
+  }
+
+  .home-hero {
+    min-height: 0;
+    gap: 40px;
+    padding: 48px 0 56px;
+  }
+
+  .home-hero-art {
+    width: min(320px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+
+  .home-art-circle {
+    width: 72%;
+    height: 72%;
+    left: 14%;
+    top: 14%;
+  }
+
+  .home-art-ring {
+    width: 90%;
+    height: 90%;
+    left: 5%;
+    top: 5%;
+  }
+
+  .home-art-leaf {
+    left: 42%;
+    top: 22%;
+    font-size: clamp(70px, 24vw, 100px);
+  }
+
+  .home-about {
+    padding: 80px 24px;
+  }
+}
+
+@media (max-width: 500px) {
+  .home-nav {
+    min-height: 78px;
+  }
+
+  .home-logo-subtitle {
+    display: none;
+  }
+
+  .home-login {
+    padding: 10px 18px;
+  }
+
+  .home-hero h1 {
+    font-size: 44px;
+  }
+
+  .home-hero p {
+    font-size: 15px;
+  }
+
+  .home-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .home-primary-button,
+  .home-secondary-button {
+    display: block;
+    padding: 15px 20px;
+    text-align: center;
+  }
+}

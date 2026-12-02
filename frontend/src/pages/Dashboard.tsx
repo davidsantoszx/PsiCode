@@ -331,7 +331,12 @@ function Dashboard() {
 
             <p>Seus dados pessoais</p>
 
-            <button type="button">Ver meu perfil</button>
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/perfil")}
+            >
+              Ver meu perfil
+            </button>
           </article>
         </section>
 

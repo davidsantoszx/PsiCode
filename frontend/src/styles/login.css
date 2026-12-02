@@ -456,3 +456,94 @@
     display: block;
   }
 }
+
+/* ---------- Login: mensagens e dica ---------- */
+
+/*
+ * Erros ficam vermelhos. O verde continua para sucesso
+ * ("Conta criada com sucesso").
+ */
+.login-message[role="alert"] {
+  background: #f8eeee;
+  color: #a16c6c;
+}
+
+.login-hint {
+  margin: -8px 0 20px;
+  color: #99a49f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---------- Login: ajustes de celular ---------- */
+
+@media (max-width: 900px) {
+  /*
+   * O overflow: hidden cortava o conteudo quando o
+   * formulario de cadastro era mais alto que a tela.
+   */
+  .login-page {
+    overflow: visible;
+  }
+
+  .login-visual {
+    overflow: hidden;
+  }
+
+  .login-auth {
+    overflow: hidden;
+  }
+
+  .login-auth-content {
+    max-width: 460px;
+  }
+}
+
+@media (max-width: 700px) {
+  /*
+   * Datas e telefone empilhados: lado a lado ficavam
+   * apertados entre 560px e 700px.
+   */
+  .login-register-fields {
+    display: block;
+  }
+}
+
+@media (max-width: 900px) {
+  /* 16px evita o zoom automatico ao focar um campo no iPhone */
+  .login-field input {
+    font-size: 16px;
+  }
+
+  .login-submit {
+    padding: 16px 20px;
+    font-size: 15px;
+  }
+
+  .login-switch button {
+    padding: 8px 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  /*
+   * A ilustracao decorativa ocupava espaco demais antes do
+   * formulario. No celular, o formulario vem logo.
+   */
+  .login-illustration,
+  .login-service {
+    display: none;
+  }
+
+  .login-logo {
+    margin-bottom: 28px;
+  }
+
+  .login-visual {
+    padding-bottom: 28px;
+  }
+
+  .login-form {
+    margin-top: 28px;
+  }
+}

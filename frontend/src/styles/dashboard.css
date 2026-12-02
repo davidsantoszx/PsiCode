@@ -307,3 +307,54 @@
     padding: 26px 18px;
   }
 }
+
+/* ---------- Ajustes de celular ---------- */
+
+.dashboard-logout,
+.dashboard-section-title button,
+.dashboard-empty button {
+  font-family: inherit;
+  font-size: 14px;
+}
+
+@media (max-width: 500px) {
+  .dashboard-logout {
+    padding: 11px 20px;
+  }
+
+  .dashboard-intro {
+    margin-bottom: 36px;
+  }
+
+  .dashboard-intro p {
+    font-size: 14px;
+  }
+
+  .dashboard-section-title h2 {
+    font-size: 24px;
+  }
+
+  .dashboard-section-title button,
+  .dashboard-empty button {
+    width: 100%;
+    padding: 14px 22px;
+  }
+
+  .dashboard-appointment {
+    padding: 20px;
+  }
+
+  .appointment-date strong {
+    font-size: 24px;
+  }
+
+  .dashboard-card {
+    min-height: 0;
+    padding: 22px;
+    border-radius: 20px;
+  }
+
+  .dashboard-card button {
+    padding: 8px 0;
+  }
+}

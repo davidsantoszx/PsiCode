@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import BookAppointment from "./pages/BookAppointment";
 import PatientPayment from "./pages/PatientPayment";
+import PatientProfile from "./pages/PatientProfile";
 import PsychologistDashboard from "./pages/PsychologistDashboard";
 import PsychologistAgenda from "./pages/PsychologistAgenda";
 import PsychologistPatients from "./pages/PsychologistPatients";
@@ -50,6 +51,11 @@ function App() {
             <Route
               path="/dashboard/pagamento/:id"
               element={<PatientPayment />}
+            />
+
+            <Route
+              path="/dashboard/perfil"
+              element={<PatientProfile />}
             />
           </Route>
         </Route>

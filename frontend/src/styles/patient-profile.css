@@ -1,0 +1,219 @@
+.pprofile-main {
+  padding-top: 50px;
+}
+
+.pprofile-main .dashboard-intro {
+  margin-bottom: 36px;
+}
+
+.pprofile-card {
+  margin-bottom: 20px;
+  padding: 30px;
+  border: 1px solid #e1e8e3;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #30483d;
+}
+
+.pprofile-card-title span {
+  color: #82a192;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.pprofile-card-title h2 {
+  margin: 7px 0 0;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+/* ---------- Formularios ---------- */
+
+.pprofile-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+  margin-top: 24px;
+}
+
+.pprofile-field {
+  display: block;
+  min-width: 0;
+}
+
+.pprofile-field.wide,
+.pprofile-check.wide,
+.pprofile-feedback.wide,
+.pprofile-actions.wide {
+  grid-column: 1 / -1;
+}
+
+.pprofile-field > span {
+  display: block;
+  color: #4b6258;
+  font-size: 13px;
+}
+
+.pprofile-field > small {
+  display: block;
+  margin-top: 3px;
+  color: #99a49f;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pprofile-field input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 15px;
+  border: 1px solid #dce5df;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #30483d;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.pprofile-field input:focus {
+  border-color: #82a192;
+  box-shadow: 0 0 0 3px rgba(130, 161, 146, 0.18);
+}
+
+.pprofile-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #4b6258;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pprofile-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #82a192;
+  cursor: pointer;
+}
+
+.pprofile-feedback:empty {
+  display: none;
+}
+
+.pprofile-notice {
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.pprofile-notice.ok {
+  border: 1px solid #d8e5dd;
+  background: #eef5f0;
+  color: #587565;
+}
+
+.pprofile-notice.error {
+  border: 1px solid #ecd7d7;
+  background: #f8eeee;
+  color: #a16c6c;
+}
+
+.pprofile-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- Botoes ---------- */
+
+.pprofile-primary,
+.pprofile-secondary {
+  border-radius: 999px;
+  padding: 12px 24px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.pprofile-primary {
+  border: 0;
+  background: #9fc3af;
+  color: #263d33;
+}
+
+.pprofile-primary:hover:not(:disabled) {
+  background: #8db5a0;
+}
+
+.pprofile-secondary {
+  border: 1px solid #c8d8cf;
+  background: transparent;
+  color: #5d806e;
+}
+
+.pprofile-secondary:hover:not(:disabled) {
+  background: #eaf1ed;
+}
+
+.pprofile-primary:disabled,
+.pprofile-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Sessao ---------- */
+
+.pprofile-session {
+  margin-top: 18px;
+}
+
+.pprofile-session p {
+  margin: 0 0 12px;
+  color: #718079;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.pprofile-session strong {
+  color: #30483d;
+  font-weight: 500;
+}
+
+.pprofile-session .pprofile-notice {
+  margin-bottom: 14px;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 650px) {
+  .pprofile-main {
+    padding-top: 36px;
+  }
+
+  .pprofile-card {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+
+  .pprofile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .pprofile-actions {
+    justify-content: stretch;
+  }
+
+  .pprofile-primary,
+  .pprofile-secondary {
+    width: 100%;
+    padding: 14px 24px;
+  }
+
+  /* 16px evita o zoom automatico ao focar um campo no iPhone */
+  .pprofile-field input {
+    font-size: 16px;
+  }
+}

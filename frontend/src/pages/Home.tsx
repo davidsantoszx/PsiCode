@@ -1,6 +1,14 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import "../styles/styles.css";
 
 function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
   return (
     <main className="home-page">
       <nav className="home-nav">
@@ -17,13 +25,36 @@ function Home() {
 
         <div className="home-nav-links">
           <a href="#sobre">Sobre</a>
-          <a href="#atendimento">Atendimento</a>
-          <a href="#contato">Contato</a>
         </div>
 
-        <a href="/login" className="home-login">
-          Entrar
-        </a>
+        <div className="home-nav-actions">
+          <Link to="/login" className="home-login">
+            Entrar
+          </Link>
+
+          <button
+            type="button"
+            className="home-menu-toggle"
+            onClick={() => setMenuOpen((current) => !current)}
+            aria-expanded={menuOpen}
+            aria-controls="home-mobile-menu"
+            aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div id="home-mobile-menu" className="home-mobile-menu">
+            <a href="#sobre" onClick={closeMenu}>
+              Sobre o atendimento
+            </a>
+
+            <Link to="/login" onClick={closeMenu}>
+              Entrar ou criar conta
+            </Link>
+          </div>
+        )}
       </nav>
 
       <section className="home-hero">
@@ -44,9 +75,9 @@ function Home() {
           </p>
 
           <div className="home-actions">
-            <a href="/login" className="home-primary-button">
+            <Link to="/login" className="home-primary-button">
               Agendar atendimento
-            </a>
+            </Link>
 
             <a href="#sobre" className="home-secondary-button">
               Conheça o PsiCode
@@ -54,7 +85,7 @@ function Home() {
           </div>
         </div>
 
-        <div className="home-hero-art">
+        <div className="home-hero-art" aria-hidden="true">
           <div className="home-art-circle" />
           <div className="home-art-ring" />
           <div className="home-art-leaf">⌁</div>

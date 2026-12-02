@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { prisma } from "../config/prisma.js";
 import { signToken } from "../config/token.js";
+import { isRealDate } from "../config/time.js";
 import {
   MINUTE,
   blockedMessage,
@@ -30,6 +31,12 @@ const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 72;
 
 /*
+ * Regra de negocio: atendimento somente para adultos.
+ */
+const MIN_AGE = 18;
+const MIN_BIRTH_DATE = "1900-01-01";
+
+/*
  * Limites de tentativas.
  *
  * Login: o bloqueio por IP + e-mail impede que um atacante
@@ -53,6 +60,28 @@ const DUMMY_HASH = bcrypt.hashSync("psicode-dummy-password", 10);
 
 function readString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+/*
+ * Data de hoje em Brasilia ("YYYY-MM-DD"), sem depender do
+ * fuso do servidor. O Brasil nao tem horario de verao.
+ */
+function todayInBrazil() {
+  return new Date(Date.now() - 3 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/*
+ * Data de nascimento mais recente aceita (hoje menos 18
+ * anos), como texto. A comparacao de textos "YYYY-MM-DD"
+ * funciona porque o formato e ordenavel.
+ */
+function latestAdultBirthDate() {
+  const today = todayInBrazil();
+  const year = Number(today.slice(0, 4)) - MIN_AGE;
+
+  return `${year}${today.slice(4)}`;
 }
 
 router.post("/register", async (req, res) => {
@@ -85,6 +114,7 @@ router.post("/register", async (req, res) => {
     const password =
       typeof body.password === "string" ? body.password : "";
     const phone = readString(body.phone);
+    const birthDateText = readString(body.birthDate);
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -119,17 +149,32 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    let birthDate: Date | undefined;
-
-    if (body.birthDate) {
-      birthDate = new Date(body.birthDate);
-
-      if (Number.isNaN(birthDate.getTime())) {
-        return res.status(400).json({
-          message: "Data de nascimento invalida",
-        });
-      }
+    /*
+     * Atendimento somente para adultos: a data de nascimento
+     * e obrigatoria e a pessoa precisa ter 18 anos completos.
+     */
+    if (!birthDateText) {
+      return res.status(400).json({
+        message: "Informe a data de nascimento",
+      });
     }
+
+    if (
+      !isRealDate(birthDateText) ||
+      birthDateText < MIN_BIRTH_DATE
+    ) {
+      return res.status(400).json({
+        message: "Data de nascimento invalida",
+      });
+    }
+
+    if (birthDateText > latestAdultBirthDate()) {
+      return res.status(400).json({
+        message: `O atendimento e somente para maiores de ${MIN_AGE} anos`,
+      });
+    }
+
+    const birthDate = new Date(`${birthDateText}T00:00:00Z`);
 
     const existingUser = await prisma.user.findFirst({
       where: {
