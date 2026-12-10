@@ -4,7 +4,7 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-clinic.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type Tab = "INFO" | "SERVICES" | "HOURS";
 
@@ -142,10 +142,7 @@ function toWeek(rows: ScheduleRow[]): Week {
   for (const day of OPEN_DAYS) {
     week[day] = rows
       .filter((row) => row.dayOfWeek === day)
-      .sort(
-        (a, b) =>
-          toMinutes(a.startTime) - toMinutes(b.startTime),
-      )
+      .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
       .map((row) => ({
         key: row.id,
         startTime: row.startTime,
@@ -178,10 +175,7 @@ function validateWeek(week: Week): string | null {
       }
     }
 
-    periods.sort(
-      (a, b) =>
-        toMinutes(a.startTime) - toMinutes(b.startTime),
-    );
+    periods.sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
 
     for (let index = 1; index < periods.length; index += 1) {
       if (
@@ -226,12 +220,9 @@ function PsychologistClinic() {
    * Formulario de servico: null = fechado.
    * editingId null = novo servico.
    */
-  const [serviceForm, setServiceForm] =
-    useState<ServiceForm | null>(null);
+  const [serviceForm, setServiceForm] = useState<ServiceForm | null>(null);
 
-  const [editingId, setEditingId] = useState<string | null>(
-    null,
-  );
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [serviceError, setServiceError] = useState("");
 
@@ -304,12 +295,11 @@ function PsychologistClinic() {
     try {
       setLoading(true);
 
-      const [settings, serviceList, schedule] =
-        await Promise.all([
-          request("/clinic/settings"),
-          request("/clinic/services"),
-          request("/availability/schedule"),
-        ]);
+      const [settings, serviceList, schedule] = await Promise.all([
+        request("/clinic/settings"),
+        request("/clinic/services"),
+        request("/availability/schedule"),
+      ]);
 
       setForm(toInfoForm(settings));
 
@@ -341,9 +331,7 @@ function PsychologistClinic() {
   /* Dados do consultorio                                              */
   /* ---------------------------------------------------------------- */
 
-  async function saveInfo(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function saveInfo(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!form.name.trim()) {
@@ -359,11 +347,7 @@ function PsychologistClinic() {
       setSaving("INFO");
       setNotice(null);
 
-      const settings = await request(
-        "/clinic/settings",
-        "PATCH",
-        form,
-      );
+      const settings = await request("/clinic/settings", "PATCH", form);
 
       setForm(toInfoForm(settings));
 
@@ -375,9 +359,7 @@ function PsychologistClinic() {
       setNotice({
         type: "error",
         text:
-          error instanceof Error
-            ? error.message
-            : "Erro ao salvar os dados.",
+          error instanceof Error ? error.message : "Erro ao salvar os dados.",
       });
     } finally {
       setSaving(null);
@@ -389,10 +371,7 @@ function PsychologistClinic() {
   /* ---------------------------------------------------------------- */
 
   async function saveModalities() {
-    if (
-      !modalities.onlineEnabled &&
-      !modalities.inPersonEnabled
-    ) {
+    if (!modalities.onlineEnabled && !modalities.inPersonEnabled) {
       setNotice({
         type: "error",
         text: "Mantenha pelo menos uma modalidade ativa.",
@@ -458,9 +437,7 @@ function PsychologistClinic() {
     setServiceError("");
   }
 
-  async function saveService(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function saveService(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!serviceForm) {
@@ -490,11 +467,7 @@ function PsychologistClinic() {
       };
 
       if (editingId) {
-        await request(
-          `/clinic/services/${editingId}`,
-          "PUT",
-          payload,
-        );
+        await request(`/clinic/services/${editingId}`, "PUT", payload);
       } else {
         await request("/clinic/services", "POST", payload);
       }
@@ -506,15 +479,11 @@ function PsychologistClinic() {
 
       setNotice({
         type: "ok",
-        text: editingId
-          ? "Serviço atualizado."
-          : "Serviço criado.",
+        text: editingId ? "Serviço atualizado." : "Serviço criado.",
       });
     } catch (error) {
       setServiceError(
-        error instanceof Error
-          ? error.message
-          : "Erro ao salvar o serviço.",
+        error instanceof Error ? error.message : "Erro ao salvar o serviço.",
       );
     } finally {
       setSaving(null);
@@ -525,17 +494,13 @@ function PsychologistClinic() {
     try {
       setNotice(null);
 
-      await request(
-        `/clinic/services/${service.id}`,
-        "PUT",
-        {
-          name: service.name,
-          description: service.description,
-          price: service.price,
-          duration: service.duration,
-          active: !service.active,
-        },
-      );
+      await request(`/clinic/services/${service.id}`, "PUT", {
+        name: service.name,
+        description: service.description,
+        price: service.price,
+        duration: service.duration,
+        active: !service.active,
+      });
 
       setServices(await request("/clinic/services"));
 
@@ -598,9 +563,7 @@ function PsychologistClinic() {
     setWeek((current) => ({
       ...current,
       [day]: (current[day] ?? []).map((period) =>
-        period.key === key
-          ? { ...period, [field]: value }
-          : period,
+        period.key === key ? { ...period, [field]: value } : period,
       ),
     }));
   }
@@ -608,9 +571,7 @@ function PsychologistClinic() {
   function removePeriod(day: number, key: string) {
     setWeek((current) => ({
       ...current,
-      [day]: (current[day] ?? []).filter(
-        (period) => period.key !== key,
-      ),
+      [day]: (current[day] ?? []).filter((period) => period.key !== key),
     }));
   }
 
@@ -634,11 +595,9 @@ function PsychologistClinic() {
         })),
       );
 
-      const schedule = await request(
-        "/clinic/availability",
-        "PUT",
-        { periods },
-      );
+      const schedule = await request("/clinic/availability", "PUT", {
+        periods,
+      });
 
       setWeek(toWeek(schedule));
 
@@ -673,9 +632,7 @@ function PsychologistClinic() {
             type="text"
             maxLength={120}
             value={form.name}
-            onChange={(event) =>
-              setForm({ ...form, name: event.target.value })
-            }
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
           />
         </label>
 
@@ -687,9 +644,7 @@ function PsychologistClinic() {
             maxLength={40}
             placeholder="Ex.: 01/12345"
             value={form.crp}
-            onChange={(event) =>
-              setForm({ ...form, crp: event.target.value })
-            }
+            onChange={(event) => setForm({ ...form, crp: event.target.value })}
           />
         </label>
 
@@ -740,19 +695,14 @@ function PsychologistClinic() {
             type="text"
             maxLength={80}
             value={form.city}
-            onChange={(event) =>
-              setForm({ ...form, city: event.target.value })
-            }
+            onChange={(event) => setForm({ ...form, city: event.target.value })}
           />
         </label>
 
         <label className="clinic-field wide">
           <span>Apresentação</span>
 
-          <small>
-            Texto curto sobre o consultório e a forma de
-            trabalho.
-          </small>
+          <small>Texto curto sobre o consultório e a forma de trabalho.</small>
 
           <textarea
             rows={4}
@@ -785,9 +735,8 @@ function PsychologistClinic() {
       <div className="clinic-section">
         <div className="clinic-section-head">
           <p>
-            Serviços inativos não aparecem para novos
-            agendamentos, mas as consultas já feitas continuam
-            no histórico.
+            Serviços inativos não aparecem para novos agendamentos, mas as
+            consultas já feitas continuam no histórico.
           </p>
 
           <button
@@ -800,11 +749,9 @@ function PsychologistClinic() {
         </div>
 
         <div className="clinic-warning">
-          Alterar a <strong>duração</strong> de um serviço
-          também afeta as consultas já marcadas nele (agenda e
-          conflitos de horário). Alterar o{" "}
-          <strong>valor</strong> vale só para novos
-          agendamentos.
+          Alterar a <strong>duração</strong> de um serviço também afeta as
+          consultas já marcadas nele (agenda e conflitos de horário). Alterar o{" "}
+          <strong>valor</strong> vale só para novos agendamentos.
         </div>
 
         {services.length === 0 ? (
@@ -816,21 +763,15 @@ function PsychologistClinic() {
         ) : (
           <ul className="clinic-service-list">
             {services.map((service) => (
-              <li
-                key={service.id}
-                className={service.active ? "" : "inactive"}
-              >
+              <li key={service.id} className={service.active ? "" : "inactive"}>
                 <div className="clinic-service-main">
                   <strong>{service.name}</strong>
 
                   <span>
-                    {service.duration} min ·{" "}
-                    {formatCurrency(service.price)}
+                    {service.duration} min · {formatCurrency(service.price)}
                   </span>
 
-                  {service.description && (
-                    <small>{service.description}</small>
-                  )}
+                  {service.description && <small>{service.description}</small>}
                 </div>
 
                 <div className="clinic-service-actions">
@@ -872,16 +813,12 @@ function PsychologistClinic() {
         <h3 className="clinic-subtitle">Modalidades</h3>
 
         <p className="clinic-hint">
-          Escolha como você atende. Uma modalidade desativada
-          deixa de aparecer no agendamento.
+          Escolha como você atende. Uma modalidade desativada deixa de aparecer
+          no agendamento.
         </p>
 
         <div className="clinic-modalities">
-          <label
-            className={
-              modalities.onlineEnabled ? "selected" : ""
-            }
-          >
+          <label className={modalities.onlineEnabled ? "selected" : ""}>
             <input
               type="checkbox"
               checked={modalities.onlineEnabled}
@@ -900,11 +837,7 @@ function PsychologistClinic() {
             </div>
           </label>
 
-          <label
-            className={
-              modalities.inPersonEnabled ? "selected" : ""
-            }
-          >
+          <label className={modalities.inPersonEnabled ? "selected" : ""}>
             <input
               type="checkbox"
               checked={modalities.inPersonEnabled}
@@ -931,9 +864,7 @@ function PsychologistClinic() {
             disabled={saving === "MODALITIES"}
             onClick={saveModalities}
           >
-            {saving === "MODALITIES"
-              ? "Salvando..."
-              : "Salvar modalidades"}
+            {saving === "MODALITIES" ? "Salvando..." : "Salvar modalidades"}
           </button>
         </div>
 
@@ -942,9 +873,8 @@ function PsychologistClinic() {
         <h3 className="clinic-subtitle">Horários de atendimento</h3>
 
         <p className="clinic-hint">
-          O atendimento acontece de terça a sexta. Salvar
-          substitui a grade inteira e não altera consultas já
-          marcadas.
+          O atendimento acontece de terça a sexta. Salvar substitui a grade
+          inteira e não altera consultas já marcadas.
         </p>
 
         <div className="clinic-days">
@@ -958,9 +888,7 @@ function PsychologistClinic() {
                   <input
                     type="checkbox"
                     checked={open}
-                    onChange={(event) =>
-                      toggleDay(day, event.target.checked)
-                    }
+                    onChange={(event) => toggleDay(day, event.target.checked)}
                   />
 
                   <span>{DAY_LABELS[day]}</span>
@@ -969,10 +897,7 @@ function PsychologistClinic() {
                 <div className="clinic-day-periods">
                   {open ? (
                     periods.map((period) => (
-                      <div
-                        key={period.key}
-                        className="clinic-period"
-                      >
+                      <div key={period.key} className="clinic-period">
                         <input
                           type="time"
                           value={period.startTime}
@@ -1007,18 +932,14 @@ function PsychologistClinic() {
                           type="button"
                           className="clinic-icon-button"
                           aria-label="Remover período"
-                          onClick={() =>
-                            removePeriod(day, period.key)
-                          }
+                          onClick={() => removePeriod(day, period.key)}
                         >
                           ✕
                         </button>
                       </div>
                     ))
                   ) : (
-                    <em className="clinic-closed">
-                      Sem atendimento
-                    </em>
+                    <em className="clinic-closed">Sem atendimento</em>
                   )}
 
                   {open && periods.length < 6 && (
@@ -1056,17 +977,12 @@ function PsychologistClinic() {
     }
 
     return (
-      <div
-        className="clinic-backdrop"
-        onClick={closeServiceForm}
-      >
+      <div className="clinic-backdrop" onClick={closeServiceForm}>
         <form
           className="clinic-modal"
           role="dialog"
           aria-modal="true"
-          aria-label={
-            editingId ? "Editar serviço" : "Novo serviço"
-          }
+          aria-label={editingId ? "Editar serviço" : "Novo serviço"}
           onClick={(event) => event.stopPropagation()}
           onSubmit={saveService}
         >
@@ -1165,7 +1081,6 @@ function PsychologistClinic() {
                     })
                   }
                 />
-
                 Serviço ativo para novos agendamentos
               </label>
             )}
@@ -1206,10 +1121,7 @@ function PsychologistClinic() {
 
             <h1>Consultório</h1>
 
-            <p>
-              Dados, serviços, modalidades e horários de
-              atendimento.
-            </p>
+            <p>Dados, serviços, modalidades e horários de atendimento.</p>
           </div>
         </header>
 
@@ -1225,23 +1137,19 @@ function PsychologistClinic() {
 
         <section className="psychologist-panel">
           <div className="psychologist-filters">
-            {(["INFO", "SERVICES", "HOURS"] as Tab[]).map(
-              (option) => (
-                <button
-                  key={option}
-                  className={tab === option ? "active" : ""}
-                  onClick={() => changeTab(option)}
-                >
-                  {TAB_LABELS[option]}
-                </button>
-              ),
-            )}
+            {(["INFO", "SERVICES", "HOURS"] as Tab[]).map((option) => (
+              <button
+                key={option}
+                className={tab === option ? "active" : ""}
+                onClick={() => changeTab(option)}
+              >
+                {TAB_LABELS[option]}
+              </button>
+            ))}
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Carregando consultório...
-            </div>
+            <div className="psychologist-empty">Carregando consultório...</div>
           ) : tab === "INFO" ? (
             renderInfo()
           ) : tab === "SERVICES" ? (

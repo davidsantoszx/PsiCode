@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/booking.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type Service = {
   id: string;
@@ -43,9 +43,7 @@ function BookAppointment() {
     inPersonEnabled: true,
   });
 
-  const [availableTimes, setAvailableTimes] = useState<string[]>(
-    [],
-  );
+  const [availableTimes, setAvailableTimes] = useState<string[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [loadingTimes, setLoadingTimes] = useState(false);
@@ -55,24 +53,18 @@ function BookAppointment() {
   useEffect(() => {
     async function loadServices() {
       try {
-        const response = await fetch(
-          `${API_URL}/services`,
-        );
+        const response = await fetch(`${API_URL}/services`);
 
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.message || "Erro ao buscar servicos",
-          );
+          throw new Error(data.message || "Erro ao buscar servicos");
         }
 
         setServices(data);
       } catch (error) {
         setMessage(
-          error instanceof Error
-            ? error.message
-            : "Erro ao carregar servicos",
+          error instanceof Error ? error.message : "Erro ao carregar servicos",
         );
       } finally {
         setLoading(false);
@@ -81,9 +73,7 @@ function BookAppointment() {
 
     async function loadClinic() {
       try {
-        const response = await fetch(
-          `${API_URL}/clinic/public`,
-        );
+        const response = await fetch(`${API_URL}/clinic/public`);
 
         if (!response.ok) {
           return;
@@ -130,8 +120,7 @@ function BookAppointment() {
 
         if (!response.ok) {
           throw new Error(
-            data.message ||
-              "Erro ao buscar horarios disponiveis",
+            data.message || "Erro ao buscar horarios disponiveis",
           );
         }
 
@@ -140,9 +129,7 @@ function BookAppointment() {
         setAvailableTimes([]);
 
         setMessage(
-          error instanceof Error
-            ? error.message
-            : "Erro ao carregar horarios",
+          error instanceof Error ? error.message : "Erro ao carregar horarios",
         );
       } finally {
         setLoadingTimes(false);
@@ -152,15 +139,12 @@ function BookAppointment() {
     loadAvailableTimes();
   }, [date, serviceId]);
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setMessage("");
 
-    const token =
-      localStorage.getItem("psicode_token");
+    const token = localStorage.getItem("psicode_token");
 
     if (!token) {
       navigate("/login");
@@ -172,21 +156,18 @@ function BookAppointment() {
     try {
       const appointmentDate = `${date}T${time}:00`;
 
-      const response = await fetch(
-        `${API_URL}/appointments`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            serviceId,
-            date: appointmentDate,
-            modality,
-          }),
+      const response = await fetch(`${API_URL}/appointments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({
+          serviceId,
+          date: appointmentDate,
+          modality,
+        }),
+      });
 
       const data = await response.json();
 
@@ -198,24 +179,17 @@ function BookAppointment() {
       }
 
       if (!response.ok) {
-        throw new Error(
-          data.message ||
-            "Erro ao agendar consulta",
-        );
+        throw new Error(data.message || "Erro ao agendar consulta");
       }
 
       /*
        * O horario ficou reservado. O proximo passo e o
        * pagamento, que confirma a consulta.
        */
-      navigate(
-        `/dashboard/pagamento/${data.appointment.id}`,
-      );
+      navigate(`/dashboard/pagamento/${data.appointment.id}`);
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Erro ao agendar consulta",
+        error instanceof Error ? error.message : "Erro ao agendar consulta",
       );
     } finally {
       setBooking(false);
@@ -227,16 +201,12 @@ function BookAppointment() {
       return false;
     }
 
-    const day = new Date(
-      `${selectedDate}T00:00:00`,
-    ).getDay();
+    const day = new Date(`${selectedDate}T00:00:00`).getDay();
 
     return day >= 2 && day <= 5;
   }
 
-  function handleDateChange(
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) {
+  function handleDateChange(event: React.ChangeEvent<HTMLInputElement>) {
     const selectedDate = event.target.value;
 
     setDate(selectedDate);
@@ -244,13 +214,8 @@ function BookAppointment() {
     setAvailableTimes([]);
     setMessage("");
 
-    if (
-      selectedDate &&
-      !isDateAllowed(selectedDate)
-    ) {
-      setMessage(
-        "Os atendimentos acontecem somente de terca a sexta.",
-      );
+    if (selectedDate && !isDateAllowed(selectedDate)) {
+      setMessage("Os atendimentos acontecem somente de terca a sexta.");
     }
   }
 
@@ -258,31 +223,21 @@ function BookAppointment() {
     return time;
   }
 
-  const selectedService = services.find(
-    (service) => service.id === serviceId,
-  );
+  const selectedService = services.find((service) => service.id === serviceId);
 
   const today = new Date();
   const minimumDate = `${today.getFullYear()}-${String(
     today.getMonth() + 1,
-  ).padStart(2, "0")}-${String(
-    today.getDate(),
-  ).padStart(2, "0")}`;
+  ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-  const dateIsAllowed =
-    !date || isDateAllowed(date);
+  const dateIsAllowed = !date || isDateAllowed(date);
 
-  const addressLine = [clinic.address, clinic.city]
-    .filter(Boolean)
-    .join(" · ");
+  const addressLine = [clinic.address, clinic.city].filter(Boolean).join(" · ");
 
   return (
     <main className="booking-page">
       <div className="booking-container">
-        <button
-          className="booking-back"
-          onClick={() => navigate("/dashboard")}
-        >
+        <button className="booking-back" onClick={() => navigate("/dashboard")}>
           ← Voltar
         </button>
 
@@ -295,16 +250,10 @@ function BookAppointment() {
             com calma.
           </h1>
 
-          <p>
-            Escolha o atendimento que melhor se
-            encaixa na sua rotina.
-          </p>
+          <p>Escolha o atendimento que melhor se encaixa na sua rotina.</p>
         </div>
 
-        <form
-          className="booking-form"
-          onSubmit={handleSubmit}
-        >
+        <form className="booking-form" onSubmit={handleSubmit}>
           <section className="booking-section">
             <span>01</span>
 
@@ -319,11 +268,7 @@ function BookAppointment() {
                     <button
                       type="button"
                       key={service.id}
-                      className={
-                        serviceId === service.id
-                          ? "selected"
-                          : ""
-                      }
+                      className={serviceId === service.id ? "selected" : ""}
                       onClick={() => {
                         setServiceId(service.id);
                         setTime("");
@@ -331,23 +276,14 @@ function BookAppointment() {
                         setMessage("");
                       }}
                     >
-                      <strong>
-                        {service.name}
-                      </strong>
+                      <strong>{service.name}</strong>
 
                       {service.description && (
-                        <small>
-                          {service.description}
-                        </small>
+                        <small>{service.description}</small>
                       )}
 
                       <span>
-                        R${" "}
-                        {Number(
-                          service.price,
-                        )
-                          .toFixed(2)
-                          .replace(".", ",")}
+                        R$ {Number(service.price).toFixed(2).replace(".", ",")}
                       </span>
                     </button>
                   ))}
@@ -366,40 +302,24 @@ function BookAppointment() {
                 {clinic.onlineEnabled && (
                   <button
                     type="button"
-                    className={
-                      modality === "ONLINE"
-                        ? "selected"
-                        : ""
-                    }
-                    onClick={() =>
-                      setModality("ONLINE")
-                    }
+                    className={modality === "ONLINE" ? "selected" : ""}
+                    onClick={() => setModality("ONLINE")}
                   >
                     <strong>Online</strong>
 
-                    <small>
-                      Atendimento por videochamada
-                    </small>
+                    <small>Atendimento por videochamada</small>
                   </button>
                 )}
 
                 {clinic.inPersonEnabled && (
                   <button
                     type="button"
-                    className={
-                      modality === "IN_PERSON"
-                        ? "selected"
-                        : ""
-                    }
-                    onClick={() =>
-                      setModality("IN_PERSON")
-                    }
+                    className={modality === "IN_PERSON" ? "selected" : ""}
+                    onClick={() => setModality("IN_PERSON")}
                   >
                     <strong>Presencial</strong>
 
-                    <small>
-                      Atendimento no consultório
-                    </small>
+                    <small>Atendimento no consultório</small>
                   </button>
                 )}
               </div>
@@ -415,9 +335,7 @@ function BookAppointment() {
 
             <div className="booking-date-fields">
               <div>
-                <label htmlFor="date">
-                  Data
-                </label>
+                <label htmlFor="date">Data</label>
 
                 <input
                   id="date"
@@ -428,72 +346,42 @@ function BookAppointment() {
                   required
                 />
 
-                {date &&
-                  !dateIsAllowed && (
-                    <small
-                      style={{
-                        display: "block",
-                        marginTop: "8px",
-                        color: "#b06d6d",
-                      }}
-                    >
-                      Escolha uma data entre
-                      terca e sexta.
-                    </small>
-                  )}
+                {date && !dateIsAllowed && (
+                  <small
+                    style={{
+                      display: "block",
+                      marginTop: "8px",
+                      color: "#b06d6d",
+                    }}
+                  >
+                    Escolha uma data entre terca e sexta.
+                  </small>
+                )}
               </div>
 
               <div>
-                <label>
-                  Horário
-                </label>
+                <label>Horário</label>
 
                 {!date ? (
-                  <p>
-                    Selecione uma data primeiro.
-                  </p>
+                  <p>Selecione uma data primeiro.</p>
                 ) : !dateIsAllowed ? (
-                  <p>
-                    Essa data nao possui
-                    atendimento.
-                  </p>
+                  <p>Essa data nao possui atendimento.</p>
                 ) : loadingTimes ? (
-                  <p>
-                    Buscando horarios...
-                  </p>
-                ) : availableTimes.length ===
-                  0 ? (
-                  <p>
-                    Nenhum horario disponivel
-                    para esta data.
-                  </p>
+                  <p>Buscando horarios...</p>
+                ) : availableTimes.length === 0 ? (
+                  <p>Nenhum horario disponivel para esta data.</p>
                 ) : (
                   <div className="booking-options">
-                    {availableTimes.map(
-                      (availableTime) => (
-                        <button
-                          type="button"
-                          key={availableTime}
-                          className={
-                            time ===
-                            availableTime
-                              ? "selected"
-                              : ""
-                          }
-                          onClick={() =>
-                            setTime(
-                              availableTime,
-                            )
-                          }
-                        >
-                          <strong>
-                            {formatTime(
-                              availableTime,
-                            )}
-                          </strong>
-                        </button>
-                      ),
-                    )}
+                    {availableTimes.map((availableTime) => (
+                      <button
+                        type="button"
+                        key={availableTime}
+                        className={time === availableTime ? "selected" : ""}
+                        onClick={() => setTime(availableTime)}
+                      >
+                        <strong>{formatTime(availableTime)}</strong>
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
@@ -505,17 +393,13 @@ function BookAppointment() {
               <div>
                 <span>Atendimento</span>
 
-                <strong>
-                  {selectedService.name}
-                </strong>
+                <strong>{selectedService.name}</strong>
               </div>
 
               <div>
                 <span>Duração</span>
 
-                <strong>
-                  {selectedService.duration} min
-                </strong>
+                <strong>{selectedService.duration} min</strong>
               </div>
 
               <div>
@@ -523,21 +407,13 @@ function BookAppointment() {
 
                 <strong>
                   R${" "}
-                  {Number(
-                    selectedService.price,
-                  )
-                    .toFixed(2)
-                    .replace(".", ",")}
+                  {Number(selectedService.price).toFixed(2).replace(".", ",")}
                 </strong>
               </div>
             </div>
           )}
 
-          {message && (
-            <div className="booking-message">
-              {message}
-            </div>
-          )}
+          {message && <div className="booking-message">{message}</div>}
 
           <button
             className="booking-submit"
@@ -552,15 +428,12 @@ function BookAppointment() {
               loadingTimes
             }
           >
-            {booking
-              ? "Reservando..."
-              : "Continuar para o pagamento"}
+            {booking ? "Reservando..." : "Continuar para o pagamento"}
           </button>
 
           <p className="booking-payment-info">
-            O horário fica reservado por 30 minutos
-            para você concluir o pagamento. A consulta
-            só é confirmada depois dele.
+            O horário fica reservado por 30 minutos para você concluir o
+            pagamento. A consulta só é confirmada depois dele.
           </p>
         </form>
       </div>

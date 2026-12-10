@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/dashboard.css";
 import "../styles/payments.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
@@ -114,8 +114,7 @@ function Dashboard() {
   const history = useMemo(
     () =>
       [...appointments].sort(
-        (a, b) =>
-          new Date(b.date).getTime() - new Date(a.date).getTime(),
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
       ),
     [appointments],
   );
@@ -210,17 +209,13 @@ function Dashboard() {
 
               {firstPending.paymentDeadline && (
                 <span>
-                  Conclua até{" "}
-                  {formatTime(firstPending.paymentDeadline)} para
+                  Conclua até {formatTime(firstPending.paymentDeadline)} para
                   manter o horário reservado.
                 </span>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => goToPayment(firstPending.id)}
-            >
+            <button type="button" onClick={() => goToPayment(firstPending.id)}>
               Pagar agora
             </button>
           </div>
@@ -331,10 +326,7 @@ function Dashboard() {
 
             <p>Seus dados pessoais</p>
 
-            <button
-              type="button"
-              onClick={() => navigate("/dashboard/perfil")}
-            >
+            <button type="button" onClick={() => navigate("/dashboard/perfil")}>
               Ver meu perfil
             </button>
           </article>

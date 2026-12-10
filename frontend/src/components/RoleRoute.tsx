@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type Role = "PATIENT" | "PSYCHOLOGIST";
 
@@ -38,10 +38,7 @@ function RoleRoute({ allowedRole }: RoleRouteProps) {
 
         const user = await response.json();
 
-        localStorage.setItem(
-          "psicode_user",
-          JSON.stringify(user),
-        );
+        localStorage.setItem("psicode_user", JSON.stringify(user));
 
         setAuthorized(user.role === allowedRole);
       } catch {
@@ -55,11 +52,7 @@ function RoleRoute({ allowedRole }: RoleRouteProps) {
   }, [allowedRole]);
 
   if (loading) {
-    return (
-      <main className="dashboard-loading">
-        Carregando...
-      </main>
-    );
+    return <main className="dashboard-loading">Carregando...</main>;
   }
 
   if (!localStorage.getItem("psicode_token")) {
@@ -67,9 +60,7 @@ function RoleRoute({ allowedRole }: RoleRouteProps) {
   }
 
   if (!authorized) {
-    const user = JSON.parse(
-      localStorage.getItem("psicode_user") || "{}",
-    );
+    const user = JSON.parse(localStorage.getItem("psicode_user") || "{}");
 
     if (user.role === "PSYCHOLOGIST") {
       return <Navigate to="/psicologa" replace />;

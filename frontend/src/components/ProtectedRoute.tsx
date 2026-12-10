@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 function ProtectedRoute() {
   const [loading, setLoading] = useState(true);
@@ -34,10 +34,7 @@ function ProtectedRoute() {
 
         const user = await response.json();
 
-        localStorage.setItem(
-          "psicode_user",
-          JSON.stringify(user),
-        );
+        localStorage.setItem("psicode_user", JSON.stringify(user));
 
         setAuthenticated(true);
       } catch {

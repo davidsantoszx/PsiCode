@@ -4,15 +4,11 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-reports.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 const MAX_RANGE_DAYS = 400;
 
-type AppointmentStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "COMPLETED"
-  | "CANCELLED";
+type AppointmentStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
@@ -107,9 +103,10 @@ function addDays(date: Date, amount: number) {
 }
 
 function toInputValue(date: Date) {
-  return `${date.getFullYear()}-${String(
-    date.getMonth() + 1,
-  ).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+    2,
+    "0",
+  )}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function parseInputDate(value: string) {
@@ -117,9 +114,7 @@ function parseInputDate(value: string) {
 }
 
 function diffDays(from: Date, to: Date) {
-  return Math.round(
-    (to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000),
-  );
+  return Math.round((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000));
 }
 
 /*
@@ -195,10 +190,7 @@ function resolveRange(
   const from = parseInputDate(customFrom);
   const to = addDays(parseInputDate(customTo), 1);
 
-  if (
-    Number.isNaN(from.getTime()) ||
-    Number.isNaN(to.getTime())
-  ) {
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
     return { range: null, error: "Datas inválidas." };
   }
 
@@ -288,9 +280,7 @@ function buildBuckets(range: Range, rows: Row[]) {
     buckets.set(start.getTime(), {
       key: start.getTime(),
       start,
-      label: monthly
-        ? formatMonthLabel(start)
-        : formatDayMonth(start),
+      label: monthly ? formatMonthLabel(start) : formatDayMonth(start),
       title: monthly
         ? formatMonthLabel(start)
         : `Semana de ${formatDayMonth(start)} a ${formatDayMonth(
@@ -346,17 +336,9 @@ function buildBuckets(range: Range, rows: Row[]) {
 /* Lista de barras (distribuicoes)                                     */
 /* ------------------------------------------------------------------ */
 
-function BarList({
-  items,
-  total,
-}: {
-  items: BarItem[];
-  total: number;
-}) {
+function BarList({ items, total }: { items: BarItem[]; total: number }) {
   if (items.length === 0 || total === 0) {
-    return (
-      <div className="reports-empty">Sem dados no período.</div>
-    );
+    return <div className="reports-empty">Sem dados no período.</div>;
   }
 
   return (
@@ -370,8 +352,7 @@ function BarList({
               <span>{item.label}</span>
 
               <strong>
-                {item.value}{" "}
-                <small>({percent.toFixed(0)}%)</small>
+                {item.value} <small>({percent.toFixed(0)}%)</small>
               </strong>
             </div>
 
@@ -383,9 +364,7 @@ function BarList({
             </div>
 
             {item.note && (
-              <small className="reports-bars-note">
-                {item.note}
-              </small>
+              <small className="reports-bars-note">{item.note}</small>
             )}
           </li>
         );
@@ -405,9 +384,7 @@ function PsychologistReports() {
     toInputValue(new Date(now.getFullYear(), now.getMonth(), 1)),
   );
 
-  const [customTo, setCustomTo] = useState(() =>
-    toInputValue(startOfDay(now)),
-  );
+  const [customTo, setCustomTo] = useState(() => toInputValue(startOfDay(now)));
 
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -447,14 +424,11 @@ function PsychologistReports() {
           to: new Date(to).toISOString(),
         });
 
-        const response = await fetch(
-          `${API_URL}/reports?${query.toString()}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        const response = await fetch(`${API_URL}/reports?${query.toString()}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
           },
-        );
+        });
 
         if (response.status === 401) {
           localStorage.removeItem("psicode_token");
@@ -466,9 +440,7 @@ function PsychologistReports() {
         const body = await response.json().catch(() => null);
 
         if (!response.ok) {
-          throw new Error(
-            body?.message || "Erro ao gerar relatório",
-          );
+          throw new Error(body?.message || "Erro ao gerar relatório");
         }
 
         if (!cancelled) {
@@ -511,9 +483,7 @@ function PsychologistReports() {
 
     const total = rows.length;
 
-    const cancelledRows = rows.filter(
-      (row) => row.status === "CANCELLED",
-    );
+    const cancelledRows = rows.filter((row) => row.status === "CANCELLED");
 
     const cancelled = cancelledRows.length;
 
@@ -538,9 +508,7 @@ function PsychologistReports() {
      */
     const rateBase = total - expired - unknown;
 
-    const completedRows = rows.filter(
-      (row) => row.status === "COMPLETED",
-    );
+    const completedRows = rows.filter((row) => row.status === "COMPLETED");
 
     let received = 0;
     let toReceive = 0;
@@ -563,10 +531,7 @@ function PsychologistReports() {
         }
       }
 
-      if (
-        row.payment.status === "PENDING" &&
-        row.status !== "CANCELLED"
-      ) {
+      if (row.payment.status === "PENDING" && row.status !== "CANCELLED") {
         toReceive += amount;
       }
     }
@@ -578,11 +543,8 @@ function PsychologistReports() {
       expired,
       unknown,
       completed: completedRows.length,
-      cancelRate:
-        rateBase > 0 ? (byPsychologist / rateBase) * 100 : 0,
-      patientsServed: new Set(
-        completedRows.map((row) => row.patientId),
-      ).size,
+      cancelRate: rateBase > 0 ? (byPsychologist / rateBase) * 100 : 0,
+      patientsServed: new Set(completedRows.map((row) => row.patientId)).size,
       received,
       toReceive,
       paidCount,
@@ -600,15 +562,10 @@ function PsychologistReports() {
       return { monthly: false, items: [] as Bucket[], max: 0 };
     }
 
-    const built = buildBuckets(
-      resolved.range,
-      data?.appointments ?? [],
-    );
+    const built = buildBuckets(resolved.range, data?.appointments ?? []);
 
     const max = Math.max(
-      ...built.items.map(
-        (item) => item.completed + item.open + item.cancelled,
-      ),
+      ...built.items.map((item) => item.completed + item.open + item.cancelled),
       0,
     );
 
@@ -622,13 +579,9 @@ function PsychologistReports() {
   const distributions = useMemo(() => {
     const rows = data?.appointments ?? [];
 
-    const active = rows.filter(
-      (row) => row.status !== "CANCELLED",
-    );
+    const active = rows.filter((row) => row.status !== "CANCELLED");
 
-    const online = active.filter(
-      (row) => row.modality === "ONLINE",
-    ).length;
+    const online = active.filter((row) => row.modality === "ONLINE").length;
 
     const modality: BarItem[] = [
       { key: "ONLINE", label: "Online", value: online },
@@ -639,10 +592,7 @@ function PsychologistReports() {
       },
     ];
 
-    const serviceMap = new Map<
-      string,
-      { count: number; revenue: number }
-    >();
+    const serviceMap = new Map<string, { count: number; revenue: number }>();
 
     for (const row of active) {
       const entry = serviceMap.get(row.service.name) ?? {
@@ -780,9 +730,7 @@ function PsychologistReports() {
       "\uFEFF" +
       [header, ...lines]
         .map((line) =>
-          line
-            .map((cell) => `"${cell.replace(/"/g, '""')}"`)
-            .join(";"),
+          line.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(";"),
         )
         .join("\r\n");
 
@@ -845,17 +793,15 @@ function PsychologistReports() {
 
         <section className="psychologist-panel reports-period">
           <div className="psychologist-filters">
-            {(Object.keys(PRESET_LABELS) as Preset[]).map(
-              (option) => (
-                <button
-                  key={option}
-                  className={preset === option ? "active" : ""}
-                  onClick={() => setPreset(option)}
-                >
-                  {PRESET_LABELS[option]}
-                </button>
-              ),
-            )}
+            {(Object.keys(PRESET_LABELS) as Preset[]).map((option) => (
+              <button
+                key={option}
+                className={preset === option ? "active" : ""}
+                onClick={() => setPreset(option)}
+              >
+                {PRESET_LABELS[option]}
+              </button>
+            ))}
           </div>
 
           {preset === "CUSTOM" && (
@@ -866,9 +812,7 @@ function PsychologistReports() {
                 <input
                   type="date"
                   value={customFrom}
-                  onChange={(event) =>
-                    setCustomFrom(event.target.value)
-                  }
+                  onChange={(event) => setCustomFrom(event.target.value)}
                 />
               </label>
 
@@ -878,9 +822,7 @@ function PsychologistReports() {
                 <input
                   type="date"
                   value={customTo}
-                  onChange={(event) =>
-                    setCustomTo(event.target.value)
-                  }
+                  onChange={(event) => setCustomTo(event.target.value)}
                 />
               </label>
             </div>
@@ -894,9 +836,7 @@ function PsychologistReports() {
         )}
 
         {message && (
-          <div className="psychologist-message reports-error">
-            {message}
-          </div>
+          <div className="psychologist-message reports-error">{message}</div>
         )}
 
         <section className="psychologist-stats reports-stats">
@@ -922,16 +862,13 @@ function PsychologistReports() {
             <strong>{metrics.cancelled}</strong>
 
             <small>
-              Taxa de cancelamento{" "}
-              {formatPercent(metrics.cancelRate)}
+              Taxa de cancelamento {formatPercent(metrics.cancelRate)}
             </small>
 
             <small>
               Pela psicóloga: {metrics.byPsychologist} · Vencidas:{" "}
               {metrics.expired}
-              {metrics.unknown > 0
-                ? ` · Sem motivo: ${metrics.unknown}`
-                : ""}
+              {metrics.unknown > 0 ? ` · Sem motivo: ${metrics.unknown}` : ""}
             </small>
           </article>
 
@@ -995,17 +932,12 @@ function PsychologistReports() {
             <div>
               <span>Evolução</span>
 
-              <h2>
-                Consultas por{" "}
-                {series.monthly ? "mês" : "semana"}
-              </h2>
+              <h2>Consultas por {series.monthly ? "mês" : "semana"}</h2>
             </div>
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Gerando relatório...
-            </div>
+            <div className="psychologist-empty">Gerando relatório...</div>
           ) : !resolved.range ? (
             <div className="psychologist-empty">
               <strong>Período inválido</strong>
@@ -1016,22 +948,17 @@ function PsychologistReports() {
             <div className="psychologist-empty">
               <strong>Nenhuma consulta no período</strong>
 
-              <p>
-                Escolha outro período para ver os indicadores.
-              </p>
+              <p>Escolha outro período para ver os indicadores.</p>
             </div>
           ) : (
             <>
               <div className="reports-chart">
                 <div className="reports-chart-inner">
                   {series.items.map((item) => {
-                    const total =
-                      item.completed + item.open + item.cancelled;
+                    const total = item.completed + item.open + item.cancelled;
 
                     const height = (value: number) =>
-                      series.max > 0
-                        ? (value / series.max) * 100
-                        : 0;
+                      series.max > 0 ? (value / series.max) * 100 : 0;
 
                     return (
                       <div
@@ -1039,9 +966,7 @@ function PsychologistReports() {
                         className="reports-col"
                         title={`${item.title}: ${total} consulta(s)`}
                       >
-                        <span className="reports-col-value">
-                          {total}
-                        </span>
+                        <span className="reports-col-value">{total}</span>
 
                         <div className="reports-col-track">
                           <div
@@ -1066,9 +991,7 @@ function PsychologistReports() {
                           />
                         </div>
 
-                        <span className="reports-col-label">
-                          {item.label}
-                        </span>
+                        <span className="reports-col-label">{item.label}</span>
                       </div>
                     );
                   })}
@@ -1096,9 +1019,7 @@ function PsychologistReports() {
                 <table className="psychologist-table reports-table">
                   <thead>
                     <tr>
-                      <th>
-                        {series.monthly ? "Mês" : "Semana"}
-                      </th>
+                      <th>{series.monthly ? "Mês" : "Semana"}</th>
                       <th>Total</th>
                       <th>Realizadas</th>
                       <th>Em aberto</th>
@@ -1114,11 +1035,7 @@ function PsychologistReports() {
                       <tr key={item.key}>
                         <td>{item.title}</td>
 
-                        <td>
-                          {item.completed +
-                            item.open +
-                            item.cancelled}
-                        </td>
+                        <td>{item.completed + item.open + item.cancelled}</td>
 
                         <td>{item.completed}</td>
                         <td>{item.open}</td>
@@ -1191,21 +1108,17 @@ function PsychologistReports() {
               </div>
             </div>
 
-            <BarList
-              items={distributions.statuses}
-              total={metrics.total}
-            />
+            <BarList items={distributions.statuses} total={metrics.total} />
           </section>
         </div>
 
         <p className="reports-note">
-          Atendimentos por modalidade, dia e serviço consideram só
-          consultas não canceladas. A taxa de cancelamento é o
-          número de consultas canceladas pela psicóloga dividido
-          pelas consultas com desfecho conhecido: reservas vencidas
-          sem pagamento e cancelamentos anteriores ao registro de
-          motivo ficam fora do cálculo. A receita segue a data da
-          consulta, como na tela Financeiro.
+          Atendimentos por modalidade, dia e serviço consideram só consultas não
+          canceladas. A taxa de cancelamento é o número de consultas canceladas
+          pela psicóloga dividido pelas consultas com desfecho conhecido:
+          reservas vencidas sem pagamento e cancelamentos anteriores ao registro
+          de motivo ficam fora do cálculo. A receita segue a data da consulta,
+          como na tela Financeiro.
         </p>
       </section>
     </main>

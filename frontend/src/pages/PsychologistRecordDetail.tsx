@@ -7,7 +7,7 @@ import SessionRecordEditor, {
 import "../styles/psychologist.css";
 import "../styles/psychologist-clinical.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type SessionEntry = {
   id: string;
@@ -92,29 +92,23 @@ function PsychologistRecordDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
 
-  const [patient, setPatient] =
-    useState<PatientRecord | null>(null);
+  const [patient, setPatient] = useState<PatientRecord | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [message, setMessage] = useState("");
 
-  const [editor, setEditor] =
-    useState<EditorTarget | null>(null);
+  const [editor, setEditor] = useState<EditorTarget | null>(null);
 
   /*
    * Historico de versoes: um registro aberto por vez.
    */
-  const [historyFor, setHistoryFor] = useState<string | null>(
-    null,
-  );
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
 
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
 
-  const [historyData, setHistoryData] = useState<
-    RecordVersion[]
-  >([]);
+  const [historyData, setHistoryData] = useState<RecordVersion[]>([]);
 
   useEffect(() => {
     loadRecord();
@@ -138,14 +132,11 @@ function PsychologistRecordDetail() {
       setLoading(true);
       setNotFound(false);
 
-      const response = await fetch(
-        `${API_URL}/clinical/patients/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_URL}/clinical/patients/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (response.status === 401) {
         clearSessionAndGoToLogin();
@@ -214,9 +205,7 @@ function PsychologistRecordDetail() {
     } catch (error) {
       console.error(error);
 
-      setHistoryError(
-        "Não foi possível carregar o histórico de versões.",
-      );
+      setHistoryError("Não foi possível carregar o histórico de versões.");
     } finally {
       setHistoryLoading(false);
     }
@@ -285,27 +274,18 @@ function PsychologistRecordDetail() {
 
         {open &&
           (historyLoading ? (
-            <p className="clinical-history-note">
-              Carregando histórico...
-            </p>
+            <p className="clinical-history-note">Carregando histórico...</p>
           ) : historyError ? (
-            <p className="clinical-history-note error">
-              {historyError}
-            </p>
+            <p className="clinical-history-note error">{historyError}</p>
           ) : (
             <ul className="clinical-versions">
               {historyData.map((version, index) => (
-                <li
-                  key={version.version}
-                  className="clinical-version"
-                >
+                <li key={version.version} className="clinical-version">
                   <div className="clinical-version-head">
                     <strong>
                       Versão {version.version}
                       {index === 0 && (
-                        <span className="clinical-version-current">
-                          atual
-                        </span>
+                        <span className="clinical-version-current">atual</span>
                       )}
                     </strong>
 
@@ -358,9 +338,7 @@ function PsychologistRecordDetail() {
     if (loading) {
       return (
         <section className="psychologist-panel">
-          <div className="psychologist-empty">
-            Carregando prontuário...
-          </div>
+          <div className="psychologist-empty">Carregando prontuário...</div>
         </section>
       );
     }
@@ -384,9 +362,8 @@ function PsychologistRecordDetail() {
     return (
       <>
         <div className="clinical-notice">
-          Conteúdo confidencial. Estes dados são visíveis
-          apenas para a psicóloga autenticada, e cada acesso
-          fica registrado.
+          Conteúdo confidencial. Estes dados são visíveis apenas para a
+          psicóloga autenticada, e cada acesso fica registrado.
         </div>
 
         <section className="psychologist-stats clinical-stats-3">
@@ -401,9 +378,7 @@ function PsychologistRecordDetail() {
           <article>
             <span>Primeira sessão</span>
 
-            <strong>
-              {summary.first ? formatDate(summary.first) : "—"}
-            </strong>
+            <strong>{summary.first ? formatDate(summary.first) : "—"}</strong>
 
             <small>Início do acompanhamento</small>
           </article>
@@ -411,19 +386,13 @@ function PsychologistRecordDetail() {
           <article>
             <span>Última sessão</span>
 
-            <strong>
-              {summary.last ? formatDate(summary.last) : "—"}
-            </strong>
+            <strong>{summary.last ? formatDate(summary.last) : "—"}</strong>
 
             <small>Registro mais recente</small>
           </article>
         </section>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="psychologist-panel-header">
@@ -439,15 +408,13 @@ function PsychologistRecordDetail() {
               <strong>Nenhuma sessão registrada</strong>
 
               <p>
-                Depois de um atendimento, registre a sessão
-                em Sessões para ela aparecer aqui.
+                Depois de um atendimento, registre a sessão em Sessões para ela
+                aparecer aqui.
               </p>
 
               <button
                 className="clinical-action-button"
-                onClick={() =>
-                  navigate("/psicologa/sessoes")
-                }
+                onClick={() => navigate("/psicologa/sessoes")}
               >
                 Ir para Sessões
               </button>
@@ -455,23 +422,15 @@ function PsychologistRecordDetail() {
           ) : (
             <div className="clinical-timeline">
               {patient.records.map((entry) => (
-                <article
-                  key={entry.id}
-                  className="clinical-record"
-                >
+                <article key={entry.id} className="clinical-record">
                   <header className="clinical-record-header">
                     <div>
-                      <strong>
-                        {formatLongDate(
-                          entry.appointment.date,
-                        )}
-                      </strong>
+                      <strong>{formatLongDate(entry.appointment.date)}</strong>
 
                       <span>
-                        {formatTime(entry.appointment.date)}{" "}
-                        · {entry.appointment.service.name} ·{" "}
-                        {entry.appointment.modality ===
-                        "ONLINE"
+                        {formatTime(entry.appointment.date)} ·{" "}
+                        {entry.appointment.service.name} ·{" "}
+                        {entry.appointment.modality === "ONLINE"
                           ? "Online"
                           : "Presencial"}
                       </span>
@@ -517,8 +476,8 @@ function PsychologistRecordDetail() {
 
                   {entry.updatedAt !== entry.createdAt && (
                     <small className="clinical-record-edited">
-                      Editado em {formatDate(entry.updatedAt)}{" "}
-                      às {formatTime(entry.updatedAt)}
+                      Editado em {formatDate(entry.updatedAt)} às{" "}
+                      {formatTime(entry.updatedAt)}
                     </small>
                   )}
 
@@ -545,18 +504,14 @@ function PsychologistRecordDetail() {
 
             <p>
               {patient
-                ? [patient.email, patient.phone]
-                    .filter(Boolean)
-                    .join(" · ")
+                ? [patient.email, patient.phone].filter(Boolean).join(" · ")
                 : "Histórico clínico do paciente."}
             </p>
           </div>
 
           <button
             className="clinical-action-button"
-            onClick={() =>
-              navigate("/psicologa/prontuarios")
-            }
+            onClick={() => navigate("/psicologa/prontuarios")}
           >
             ‹ Voltar para prontuários
           </button>

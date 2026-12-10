@@ -4,7 +4,7 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-patients.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type PatientSummary = {
   id: string;
@@ -53,13 +53,11 @@ function calculateAge(birthDate: string) {
 
   let age = now.getFullYear() - birth.getUTCFullYear();
 
-  const monthDifference =
-    now.getMonth() - birth.getUTCMonth();
+  const monthDifference = now.getMonth() - birth.getUTCMonth();
 
   if (
     monthDifference < 0 ||
-    (monthDifference === 0 &&
-      now.getDate() < birth.getUTCDate())
+    (monthDifference === 0 && now.getDate() < birth.getUTCDate())
   ) {
     age -= 1;
   }
@@ -70,9 +68,7 @@ function calculateAge(birthDate: string) {
 function PsychologistPatients() {
   const navigate = useNavigate();
 
-  const [patients, setPatients] = useState<
-    PatientSummary[]
-  >([]);
+  const [patients, setPatients] = useState<PatientSummary[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -131,9 +127,7 @@ function PsychologistPatients() {
     }
 
     return patients.filter((patient) =>
-      normalize(`${patient.name} ${patient.email}`).includes(
-        term,
-      ),
+      normalize(`${patient.name} ${patient.email}`).includes(term),
     );
   }, [patients, search]);
 
@@ -148,18 +142,11 @@ function PsychologistPatients() {
 
             <h1>Pacientes</h1>
 
-            <p>
-              Consulte os dados e o histórico de cada
-              paciente.
-            </p>
+            <p>Consulte os dados e o histórico de cada paciente.</p>
           </div>
         </header>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="patients-search">
@@ -167,9 +154,7 @@ function PsychologistPatients() {
               type="search"
               placeholder="Pesquisar por nome ou e-mail"
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => setSearch(event.target.value)}
               aria-label="Pesquisar pacientes"
             />
 
@@ -181,9 +166,7 @@ function PsychologistPatients() {
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Carregando pacientes...
-            </div>
+            <div className="psychologist-empty">Carregando pacientes...</div>
           ) : filteredPatients.length === 0 ? (
             <div className="psychologist-empty">
               <strong>
@@ -219,9 +202,7 @@ function PsychologistPatients() {
                       key={patient.id}
                       className="patients-row"
                       onClick={() =>
-                        navigate(
-                          `/psicologa/pacientes/${patient.id}`,
-                        )
+                        navigate(`/psicologa/pacientes/${patient.id}`)
                       }
                     >
                       <td>
@@ -241,9 +222,7 @@ function PsychologistPatients() {
 
                       <td>
                         {patient.lastAppointment
-                          ? formatDate(
-                              patient.lastAppointment,
-                            )
+                          ? formatDate(patient.lastAppointment)
                           : "—"}
                       </td>
 
@@ -251,9 +230,7 @@ function PsychologistPatients() {
                         {patient.nextAppointment
                           ? `${formatDate(
                               patient.nextAppointment,
-                            )} às ${formatTime(
-                              patient.nextAppointment,
-                            )}`
+                            )} às ${formatTime(patient.nextAppointment)}`
                           : "—"}
                       </td>
 
@@ -263,9 +240,7 @@ function PsychologistPatients() {
                           onClick={(event) => {
                             event.stopPropagation();
 
-                            navigate(
-                              `/psicologa/pacientes/${patient.id}`,
-                            );
+                            navigate(`/psicologa/pacientes/${patient.id}`);
                           }}
                         >
                           Ver perfil

@@ -4,13 +4,9 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-patients.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
-type AppointmentStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "COMPLETED"
-  | "CANCELLED";
+type AppointmentStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
@@ -101,13 +97,11 @@ function calculateAge(birthDate: string) {
 
   let age = now.getFullYear() - birth.getUTCFullYear();
 
-  const monthDifference =
-    now.getMonth() - birth.getUTCMonth();
+  const monthDifference = now.getMonth() - birth.getUTCMonth();
 
   if (
     monthDifference < 0 ||
-    (monthDifference === 0 &&
-      now.getDate() < birth.getUTCDate())
+    (monthDifference === 0 && now.getDate() < birth.getUTCDate())
   ) {
     age -= 1;
   }
@@ -119,15 +113,12 @@ function PsychologistPatientProfile() {
   const navigate = useNavigate();
   const { id } = useParams();
 
-  const [patient, setPatient] =
-    useState<PatientProfile | null>(null);
+  const [patient, setPatient] = useState<PatientProfile | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  const [actionLoading, setActionLoading] = useState<
-    string | null
-  >(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   const [message, setMessage] = useState("");
 
@@ -154,14 +145,11 @@ function PsychologistPatientProfile() {
       setNotFound(false);
       setMessage("");
 
-      const response = await fetch(
-        `${API_URL}/patients/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_URL}/patients/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (response.status === 401) {
         clearSessionAndGoToLogin();
@@ -222,23 +210,20 @@ function PsychologistPatientProfile() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Erro ao cancelar atendimento",
-        );
+        throw new Error(data.message || "Erro ao cancelar atendimento");
       }
 
       setPatient((current) =>
         current
           ? {
               ...current,
-              appointments: current.appointments.map(
-                (appointment) =>
-                  appointment.id === appointmentId
-                    ? {
-                        ...appointment,
-                        status: "CANCELLED",
-                      }
-                    : appointment,
+              appointments: current.appointments.map((appointment) =>
+                appointment.id === appointmentId
+                  ? {
+                      ...appointment,
+                      status: "CANCELLED",
+                    }
+                  : appointment,
               ),
             }
           : current,
@@ -247,9 +232,7 @@ function PsychologistPatientProfile() {
       setMessage("Atendimento cancelado com sucesso.");
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Erro ao cancelar atendimento",
+        error instanceof Error ? error.message : "Erro ao cancelar atendimento",
       );
     } finally {
       setActionLoading(null);
@@ -265,24 +248,18 @@ function PsychologistPatientProfile() {
     );
 
     const next = active
-      .filter(
-        (appointment) => new Date(appointment.date) > now,
-      )
+      .filter((appointment) => new Date(appointment.date) > now)
       .sort(
-        (a, b) =>
-          new Date(a.date).getTime() -
-          new Date(b.date).getTime(),
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
       )[0];
 
     return {
       total: active.length,
       completed: appointments.filter(
-        (appointment) =>
-          appointment.status === "COMPLETED",
+        (appointment) => appointment.status === "COMPLETED",
       ).length,
       cancelled: appointments.filter(
-        (appointment) =>
-          appointment.status === "CANCELLED",
+        (appointment) => appointment.status === "CANCELLED",
       ).length,
       next: next ?? null,
     };
@@ -292,9 +269,7 @@ function PsychologistPatientProfile() {
     if (loading) {
       return (
         <section className="psychologist-panel">
-          <div className="psychologist-empty">
-            Carregando paciente...
-          </div>
+          <div className="psychologist-empty">Carregando paciente...</div>
         </section>
       );
     }
@@ -305,9 +280,7 @@ function PsychologistPatientProfile() {
           <div className="psychologist-empty">
             <strong>Paciente não encontrado</strong>
 
-            <p>
-              Este cadastro não existe ou foi removido.
-            </p>
+            <p>Este cadastro não existe ou foi removido.</p>
           </div>
         </section>
       );
@@ -348,9 +321,7 @@ function PsychologistPatientProfile() {
             <span>Próxima consulta</span>
 
             <strong>
-              {summary.next
-                ? formatDayMonth(summary.next.date)
-                : "—"}
+              {summary.next ? formatDayMonth(summary.next.date) : "—"}
             </strong>
 
             <small>
@@ -361,11 +332,7 @@ function PsychologistPatientProfile() {
           </article>
         </section>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="psychologist-panel-header">
@@ -420,10 +387,7 @@ function PsychologistPatientProfile() {
             <div className="psychologist-empty">
               <strong>Nenhuma consulta</strong>
 
-              <p>
-                Este paciente ainda não agendou
-                atendimentos.
-              </p>
+              <p>Este paciente ainda não agendou atendimentos.</p>
             </div>
           ) : (
             <div className="psychologist-table-wrapper">
@@ -440,104 +404,70 @@ function PsychologistPatientProfile() {
                 </thead>
 
                 <tbody>
-                  {patient.appointments.map(
-                    (appointment) => {
-                      const canCancel =
-                        appointment.status !==
-                          "CANCELLED" &&
-                        appointment.status !== "COMPLETED";
+                  {patient.appointments.map((appointment) => {
+                    const canCancel =
+                      appointment.status !== "CANCELLED" &&
+                      appointment.status !== "COMPLETED";
 
-                      return (
-                        <tr key={appointment.id}>
-                          <td>
-                            <strong>
-                              {formatDate(
-                                appointment.date,
-                              )}
-                            </strong>
+                    return (
+                      <tr key={appointment.id}>
+                        <td>
+                          <strong>{formatDate(appointment.date)}</strong>
 
-                            <span>
-                              {formatTime(
-                                appointment.date,
-                              )}
-                            </span>
-                          </td>
+                          <span>{formatTime(appointment.date)}</span>
+                        </td>
 
-                          <td>
-                            {appointment.service.name}
-                          </td>
+                        <td>{appointment.service.name}</td>
 
-                          <td>
-                            <span className="psychologist-badge">
-                              {appointment.modality ===
-                              "ONLINE"
-                                ? "Online"
-                                : "Presencial"}
-                            </span>
-                          </td>
+                        <td>
+                          <span className="psychologist-badge">
+                            {appointment.modality === "ONLINE"
+                              ? "Online"
+                              : "Presencial"}
+                          </span>
+                        </td>
 
-                          <td>
-                            <span
-                              className={`psychologist-status ${appointment.status.toLowerCase()}`}
-                            >
-                              {
-                                STATUS_LABELS[
-                                  appointment.status
-                                ]
-                              }
-                            </span>
-                          </td>
+                        <td>
+                          <span
+                            className={`psychologist-status ${appointment.status.toLowerCase()}`}
+                          >
+                            {STATUS_LABELS[appointment.status]}
+                          </span>
+                        </td>
 
-                          <td>
-                            {appointment.payment ? (
-                              <>
-                                <span
-                                  className={`psychologist-status ${appointment.payment.status.toLowerCase()}`}
-                                >
-                                  {
-                                    PAYMENT_LABELS[
-                                      appointment.payment
-                                        .status
-                                    ]
-                                  }
-                                </span>{" "}
-                                <span className="patients-muted">
-                                  {formatCurrency(
-                                    appointment.payment
-                                      .amount,
-                                  )}
-                                </span>
-                              </>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-
-                          <td>
-                            {canCancel && (
-                              <button
-                                className="psychologist-cancel-button"
-                                disabled={
-                                  actionLoading ===
-                                  appointment.id
-                                }
-                                onClick={() =>
-                                  cancelAppointment(
-                                    appointment.id,
-                                  )
-                                }
+                        <td>
+                          {appointment.payment ? (
+                            <>
+                              <span
+                                className={`psychologist-status ${appointment.payment.status.toLowerCase()}`}
                               >
-                                {actionLoading ===
-                                appointment.id
-                                  ? "Cancelando..."
-                                  : "Cancelar"}
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    },
-                  )}
+                                {PAYMENT_LABELS[appointment.payment.status]}
+                              </span>{" "}
+                              <span className="patients-muted">
+                                {formatCurrency(appointment.payment.amount)}
+                              </span>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+
+                        <td>
+                          {canCancel && (
+                            <button
+                              className="psychologist-cancel-button"
+                              disabled={actionLoading === appointment.id}
+                              onClick={() => cancelAppointment(appointment.id)}
+                            >
+                              {actionLoading === appointment.id
+                                ? "Cancelando..."
+                                : "Cancelar"}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -558,9 +488,7 @@ function PsychologistPatientProfile() {
 
             <h1>{patient?.name ?? "Perfil"}</h1>
 
-            <p>
-              Dados cadastrais e histórico de consultas.
-            </p>
+            <p>Dados cadastrais e histórico de consultas.</p>
           </div>
 
           <button

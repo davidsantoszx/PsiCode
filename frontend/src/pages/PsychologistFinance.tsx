@@ -4,15 +4,11 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-finance.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
-type AppointmentStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "COMPLETED"
-  | "CANCELLED";
+type AppointmentStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
 
 type PaymentRow = {
   id: string;
@@ -112,13 +108,9 @@ function PsychologistFinance() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
-  const [actionLoading, setActionLoading] = useState<
-    string | null
-  >(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const [month, setMonth] = useState(() =>
-    monthStart(new Date()),
-  );
+  const [month, setMonth] = useState(() => monthStart(new Date()));
 
   const [filter, setFilter] = useState<Filter>("ALL");
 
@@ -191,15 +183,12 @@ function PsychologistFinance() {
       setActionLoading(appointmentId);
       setMessage("");
 
-      const response = await fetch(
-        `${API_URL}/payments/${appointmentId}/pay`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_URL}/payments/${appointmentId}/pay`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (response.status === 401) {
         clearSessionAndGoToLogin();
@@ -209,9 +198,7 @@ function PsychologistFinance() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Erro ao confirmar pagamento",
-        );
+        throw new Error(data.message || "Erro ao confirmar pagamento");
       }
 
       setPayments((current) =>
@@ -236,9 +223,7 @@ function PsychologistFinance() {
       setMessage("Pagamento confirmado com sucesso.");
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Erro ao confirmar pagamento",
+        error instanceof Error ? error.message : "Erro ao confirmar pagamento",
       );
     } finally {
       setActionLoading(null);
@@ -250,9 +235,7 @@ function PsychologistFinance() {
    */
   const monthPayments = useMemo(
     () =>
-      payments.filter((payment) =>
-        isInMonth(payment.appointment.date, month),
-      ),
+      payments.filter((payment) => isInMonth(payment.appointment.date, month)),
     [payments, month],
   );
 
@@ -309,10 +292,7 @@ function PsychologistFinance() {
             payment.status === "PAID" &&
             isInMonth(payment.appointment.date, reference),
         )
-        .reduce(
-          (sum, payment) => sum + Number(payment.amount),
-          0,
-        );
+        .reduce((sum, payment) => sum + Number(payment.amount), 0);
 
       return {
         key: `${reference.getFullYear()}-${reference.getMonth()}`,
@@ -334,10 +314,7 @@ function PsychologistFinance() {
   const visiblePayments = useMemo(
     () =>
       monthPayments
-        .filter(
-          (payment) =>
-            filter === "ALL" || payment.status === filter,
-        )
+        .filter((payment) => filter === "ALL" || payment.status === filter)
         .sort(
           (a, b) =>
             new Date(b.appointment.date).getTime() -
@@ -366,9 +343,7 @@ function PsychologistFinance() {
 
             <h1>Financeiro</h1>
 
-            <p>
-              Acompanhe recebimentos e pagamentos pendentes.
-            </p>
+            <p>Acompanhe recebimentos e pagamentos pendentes.</p>
           </div>
         </header>
 
@@ -444,11 +419,7 @@ function PsychologistFinance() {
           </div>
         )}
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="psychologist-panel-header">
@@ -463,9 +434,7 @@ function PsychologistFinance() {
             {series.items.map((item) => (
               <div
                 key={item.key}
-                className={`finance-bar ${
-                  item.current ? "current" : ""
-                }`}
+                className={`finance-bar ${item.current ? "current" : ""}`}
               >
                 <span className="finance-bar-value">
                   {formatCurrencyShort(item.total)}
@@ -476,17 +445,13 @@ function PsychologistFinance() {
                     className="finance-bar-fill"
                     style={{
                       height: `${
-                        series.max > 0
-                          ? (item.total / series.max) * 100
-                          : 0
+                        series.max > 0 ? (item.total / series.max) * 100 : 0
                       }%`,
                     }}
                   />
                 </div>
 
-                <span className="finance-bar-label">
-                  {item.label}
-                </span>
+                <span className="finance-bar-label">{item.label}</span>
               </div>
             ))}
           </div>
@@ -502,30 +467,26 @@ function PsychologistFinance() {
           </div>
 
           <div className="psychologist-filters">
-            {(
-              ["ALL", "PENDING", "PAID", "CANCELLED"] as Filter[]
-            ).map((option) => (
-              <button
-                key={option}
-                className={filter === option ? "active" : ""}
-                onClick={() => setFilter(option)}
-              >
-                {FILTER_LABELS[option]}
-              </button>
-            ))}
+            {(["ALL", "PENDING", "PAID", "CANCELLED"] as Filter[]).map(
+              (option) => (
+                <button
+                  key={option}
+                  className={filter === option ? "active" : ""}
+                  onClick={() => setFilter(option)}
+                >
+                  {FILTER_LABELS[option]}
+                </button>
+              ),
+            )}
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Carregando pagamentos...
-            </div>
+            <div className="psychologist-empty">Carregando pagamentos...</div>
           ) : visiblePayments.length === 0 ? (
             <div className="psychologist-empty">
               <strong>Nenhum pagamento encontrado</strong>
 
-              <p>
-                Não há pagamentos para este mês e filtro.
-              </p>
+              <p>Não há pagamentos para este mês e filtro.</p>
             </div>
           ) : (
             <div className="psychologist-table-wrapper">
@@ -546,45 +507,31 @@ function PsychologistFinance() {
                   {visiblePayments.map((payment) => {
                     const refund =
                       payment.status === "PAID" &&
-                      payment.appointment.status ===
-                        "CANCELLED";
+                      payment.appointment.status === "CANCELLED";
 
                     const canConfirm =
                       payment.status === "PENDING" &&
-                      payment.appointment.status !==
-                        "CANCELLED";
+                      payment.appointment.status !== "CANCELLED";
 
                     return (
                       <tr key={payment.id}>
                         <td>
                           <strong>
-                            {formatDate(
-                              payment.appointment.date,
-                            )}
+                            {formatDate(payment.appointment.date)}
                           </strong>
 
-                          <span>
-                            {formatTime(
-                              payment.appointment.date,
-                            )}
-                          </span>
+                          <span>{formatTime(payment.appointment.date)}</span>
                         </td>
 
                         <td>
                           <div className="psychologist-patient">
-                            <strong>
-                              {payment.appointment.patient.name}
-                            </strong>
+                            <strong>{payment.appointment.patient.name}</strong>
 
-                            <span>
-                              {payment.appointment.patient.email}
-                            </span>
+                            <span>{payment.appointment.patient.email}</span>
                           </div>
                         </td>
 
-                        <td>
-                          {payment.appointment.service.name}
-                        </td>
+                        <td>{payment.appointment.service.name}</td>
 
                         <td>{formatCurrency(payment.amount)}</td>
 
@@ -612,11 +559,7 @@ function PsychologistFinance() {
                           <span
                             className={`psychologist-status ${payment.appointment.status.toLowerCase()}`}
                           >
-                            {
-                              STATUS_LABELS[
-                                payment.appointment.status
-                              ]
-                            }
+                            {STATUS_LABELS[payment.appointment.status]}
                           </span>
                         </td>
 
@@ -625,17 +568,13 @@ function PsychologistFinance() {
                             <button
                               className="finance-confirm-button"
                               disabled={
-                                actionLoading ===
-                                payment.appointment.id
+                                actionLoading === payment.appointment.id
                               }
                               onClick={() =>
-                                confirmPayment(
-                                  payment.appointment.id,
-                                )
+                                confirmPayment(payment.appointment.id)
                               }
                             >
-                              {actionLoading ===
-                              payment.appointment.id
+                              {actionLoading === payment.appointment.id
                                 ? "Confirmando..."
                                 : "Confirmar pagamento"}
                             </button>

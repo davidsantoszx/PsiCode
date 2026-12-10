@@ -7,7 +7,7 @@ import SessionRecordEditor, {
 import "../styles/psychologist.css";
 import "../styles/psychologist-clinical.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type Modality = "ONLINE" | "IN_PERSON";
 
@@ -67,20 +67,15 @@ function formatTime(date: string) {
 function PsychologistSessions() {
   const navigate = useNavigate();
 
-  const [pending, setPending] = useState<
-    PendingAppointment[]
-  >([]);
+  const [pending, setPending] = useState<PendingAppointment[]>([]);
 
-  const [sessions, setSessions] = useState<
-    RegisteredSession[]
-  >([]);
+  const [sessions, setSessions] = useState<RegisteredSession[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("PENDING");
   const [message, setMessage] = useState("");
 
-  const [editor, setEditor] =
-    useState<EditorTarget | null>(null);
+  const [editor, setEditor] = useState<EditorTarget | null>(null);
 
   useEffect(() => {
     loadSessions();
@@ -101,20 +96,16 @@ function PsychologistSessions() {
         Authorization: `Bearer ${token}`,
       };
 
-      const [pendingResponse, sessionsResponse] =
-        await Promise.all([
-          fetch(`${API_URL}/clinical/pending`, {
-            headers,
-          }),
-          fetch(`${API_URL}/clinical/sessions`, {
-            headers,
-          }),
-        ]);
+      const [pendingResponse, sessionsResponse] = await Promise.all([
+        fetch(`${API_URL}/clinical/pending`, {
+          headers,
+        }),
+        fetch(`${API_URL}/clinical/sessions`, {
+          headers,
+        }),
+      ]);
 
-      if (
-        pendingResponse.status === 401 ||
-        sessionsResponse.status === 401
-      ) {
+      if (pendingResponse.status === 401 || sessionsResponse.status === 401) {
         localStorage.removeItem("psicode_token");
         localStorage.removeItem("psicode_user");
         navigate("/login");
@@ -178,9 +169,7 @@ function PsychologistSessions() {
       );
     }).length;
 
-    const patients = new Set(
-      sessions.map((session) => session.patient.id),
-    );
+    const patients = new Set(sessions.map((session) => session.patient.id));
 
     return {
       thisMonth,
@@ -194,10 +183,7 @@ function PsychologistSessions() {
         <div className="psychologist-empty">
           <strong>Nenhuma sessão aguardando registro</strong>
 
-          <p>
-            As consultas aparecem aqui assim que o horário
-            de início passa.
-          </p>
+          <p>As consultas aparecem aqui assim que o horário de início passa.</p>
         </div>
       );
     }
@@ -219,18 +205,14 @@ function PsychologistSessions() {
             {pending.map((appointment) => (
               <tr key={appointment.id}>
                 <td>
-                  <strong>
-                    {formatDate(appointment.date)}
-                  </strong>
+                  <strong>{formatDate(appointment.date)}</strong>
 
                   <span>{formatTime(appointment.date)}</span>
                 </td>
 
                 <td>
                   <div className="psychologist-patient">
-                    <strong>
-                      {appointment.patient.name}
-                    </strong>
+                    <strong>{appointment.patient.name}</strong>
 
                     <span>{appointment.patient.email}</span>
                   </div>
@@ -268,9 +250,7 @@ function PsychologistSessions() {
         <div className="psychologist-empty">
           <strong>Nenhuma sessão registrada</strong>
 
-          <p>
-            Registre uma sessão na aba "Aguardando registro".
-          </p>
+          <p>Registre uma sessão na aba "Aguardando registro".</p>
         </div>
       );
     }
@@ -293,13 +273,9 @@ function PsychologistSessions() {
             {sessions.map((session) => (
               <tr key={session.id}>
                 <td>
-                  <strong>
-                    {formatDate(session.appointment.date)}
-                  </strong>
+                  <strong>{formatDate(session.appointment.date)}</strong>
 
-                  <span>
-                    {formatTime(session.appointment.date)}
-                  </span>
+                  <span>{formatTime(session.appointment.date)}</span>
                 </td>
 
                 <td>
@@ -312,8 +288,7 @@ function PsychologistSessions() {
 
                 <td>
                   <span className="psychologist-badge">
-                    {session.appointment.modality ===
-                    "ONLINE"
+                    {session.appointment.modality === "ONLINE"
                       ? "Online"
                       : "Presencial"}
                   </span>
@@ -350,9 +325,7 @@ function PsychologistSessions() {
 
             <h1>Sessões</h1>
 
-            <p>
-              Registre o que aconteceu em cada atendimento.
-            </p>
+            <p>Registre o que aconteceu em cada atendimento.</p>
           </div>
         </header>
 
@@ -390,11 +363,7 @@ function PsychologistSessions() {
           </article>
         </section>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="psychologist-filters">
@@ -414,9 +383,7 @@ function PsychologistSessions() {
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Carregando sessões...
-            </div>
+            <div className="psychologist-empty">Carregando sessões...</div>
           ) : tab === "PENDING" ? (
             renderPending()
           ) : (

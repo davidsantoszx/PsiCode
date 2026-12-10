@@ -2,15 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "../styles/payments.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
-type AppointmentStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "COMPLETED"
-  | "CANCELLED";
+type AppointmentStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
 
 type PatientAppointment = {
   id: string;
@@ -60,17 +56,19 @@ function formatCountdown(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
 
-  return `${String(minutes).padStart(2, "0")}:${String(
-    seconds,
-  ).padStart(2, "0")}`;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+    2,
+    "0",
+  )}`;
 }
 
 function PatientPayment() {
   const navigate = useNavigate();
   const { id } = useParams();
 
-  const [appointment, setAppointment] =
-    useState<PatientAppointment | null>(null);
+  const [appointment, setAppointment] = useState<PatientAppointment | null>(
+    null,
+  );
 
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -78,9 +76,7 @@ function PatientPayment() {
   const [message, setMessage] = useState("");
   const [method, setMethod] = useState<Method>("PIX");
 
-  const [secondsLeft, setSecondsLeft] = useState<
-    number | null
-  >(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
   const deadline = appointment?.paymentDeadline ?? null;
 
@@ -136,14 +132,11 @@ function PatientPayment() {
     }
 
     try {
-      const response = await fetch(
-        `${API_URL}/appointments/me`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_URL}/appointments/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (response.status === 401) {
         clearSessionAndGoToLogin();
@@ -154,8 +147,7 @@ function PatientPayment() {
         throw new Error("Erro ao buscar consulta");
       }
 
-      const data: PatientAppointment[] =
-        await response.json();
+      const data: PatientAppointment[] = await response.json();
 
       const found = data.find((item) => item.id === id);
 
@@ -187,15 +179,12 @@ function PatientPayment() {
       setPaying(true);
       setMessage("");
 
-      const response = await fetch(
-        `${API_URL}/payments/${id}/pay`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_URL}/payments/${id}/pay`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (response.status === 401) {
         clearSessionAndGoToLogin();
@@ -205,17 +194,13 @@ function PatientPayment() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Erro ao confirmar pagamento",
-        );
+        throw new Error(data.message || "Erro ao confirmar pagamento");
       }
 
       await loadAppointment();
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Erro ao confirmar pagamento",
+        error instanceof Error ? error.message : "Erro ao confirmar pagamento",
       );
 
       /*
@@ -245,29 +230,20 @@ function PatientPayment() {
           <dt>Horário</dt>
 
           <dd>
-            {formatTime(item.date)} ·{" "}
-            {item.service.duration} min
+            {formatTime(item.date)} · {item.service.duration} min
           </dd>
         </div>
 
         <div>
           <dt>Modalidade</dt>
 
-          <dd>
-            {item.modality === "ONLINE"
-              ? "Online"
-              : "Presencial"}
-          </dd>
+          <dd>{item.modality === "ONLINE" ? "Online" : "Presencial"}</dd>
         </div>
 
         <div className="pay-summary-total">
           <dt>Valor</dt>
 
-          <dd>
-            {formatCurrency(
-              item.payment?.amount ?? item.service.price,
-            )}
-          </dd>
+          <dd>{formatCurrency(item.payment?.amount ?? item.service.price)}</dd>
         </div>
       </dl>
     );
@@ -275,11 +251,7 @@ function PatientPayment() {
 
   function renderBody() {
     if (loading) {
-      return (
-        <div className="pay-state">
-          Carregando consulta...
-        </div>
-      );
+      return <div className="pay-state">Carregando consulta...</div>;
     }
 
     if (notFound || !appointment) {
@@ -287,10 +259,7 @@ function PatientPayment() {
         <div className="pay-state">
           <strong>Consulta não encontrada</strong>
 
-          <p>
-            Esta consulta não existe ou não pertence à sua
-            conta.
-          </p>
+          <p>Esta consulta não existe ou não pertence à sua conta.</p>
 
           <button
             className="pay-primary"
@@ -311,9 +280,8 @@ function PatientPayment() {
             <strong>Pagamento confirmado</strong>
 
             <p>
-              Sua consulta está confirmada. Enviaremos o
-              acesso ao atendimento conforme a modalidade
-              escolhida.
+              Sua consulta está confirmada. Enviaremos o acesso ao atendimento
+              conforme a modalidade escolhida.
             </p>
           </div>
 
@@ -338,16 +306,13 @@ function PatientPayment() {
           <strong>Reserva encerrada</strong>
 
           <p>
-            O prazo para pagamento terminou ou a consulta
-            foi cancelada, e o horário foi liberado. Você
-            pode escolher um novo horário.
+            O prazo para pagamento terminou ou a consulta foi cancelada, e o
+            horário foi liberado. Você pode escolher um novo horário.
           </p>
 
           <button
             className="pay-primary"
-            onClick={() =>
-              navigate("/dashboard/agendar")
-            }
+            onClick={() => navigate("/dashboard/agendar")}
           >
             Agendar novamente
           </button>
@@ -360,11 +325,7 @@ function PatientPayment() {
     return (
       <>
         {secondsLeft !== null && (
-          <div
-            className={`pay-timer ${
-              secondsLeft <= 300 ? "urgent" : ""
-            }`}
-          >
+          <div className={`pay-timer ${secondsLeft <= 300 ? "urgent" : ""}`}>
             <span>Horário reservado por</span>
 
             <strong>{formatCountdown(secondsLeft)}</strong>
@@ -398,13 +359,10 @@ function PatientPayment() {
         </section>
 
         <p className="pay-note">
-          Pagamento simulado: nenhuma cobrança real é feita
-          nesta versão.
+          Pagamento simulado: nenhuma cobrança real é feita nesta versão.
         </p>
 
-        {message && (
-          <div className="pay-message">{message}</div>
-        )}
+        {message && <div className="pay-message">{message}</div>}
 
         <button
           className="pay-primary"
@@ -416,8 +374,7 @@ function PatientPayment() {
             : expiredNow
               ? "Reserva expirada"
               : `Pagar ${formatCurrency(
-                  appointment.payment?.amount ??
-                    appointment.service.price,
+                  appointment.payment?.amount ?? appointment.service.price,
                 )}`}
         </button>
 

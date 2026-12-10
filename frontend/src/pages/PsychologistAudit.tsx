@@ -4,7 +4,7 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-clinical.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type AuditAction =
   | "SESSION_RECORD_VIEW"
@@ -34,8 +34,7 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   SESSION_RECORD_VIEW: "Abriu o registro de uma sessão",
   SESSION_RECORD_CREATE: "Criou o registro de uma sessão",
   SESSION_RECORD_UPDATE: "Editou o registro de uma sessão",
-  SESSION_RECORD_HISTORY_VIEW:
-    "Consultou o histórico de versões",
+  SESSION_RECORD_HISTORY_VIEW: "Consultou o histórico de versões",
   PATIENT_RECORD_VIEW: "Abriu o prontuário do paciente",
   ACCESS_DENIED: "Tentativa de acesso negada",
 };
@@ -74,14 +73,11 @@ function PsychologistAudit() {
         setLoading(true);
         setMessage("");
 
-        const response = await fetch(
-          `${API_URL}/clinical/audit?page=${page}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        const response = await fetch(`${API_URL}/clinical/audit?page=${page}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
           },
-        );
+        });
 
         if (response.status === 401) {
           localStorage.removeItem("psicode_token");
@@ -136,32 +132,23 @@ function PsychologistAudit() {
 
             <h1>Registro de acessos</h1>
 
-            <p>
-              Quem abriu ou alterou conteúdo clínico, e quando.
-            </p>
+            <p>Quem abriu ou alterou conteúdo clínico, e quando.</p>
           </div>
 
           <button
             className="clinical-action-button"
-            onClick={() =>
-              navigate("/psicologa/prontuarios")
-            }
+            onClick={() => navigate("/psicologa/prontuarios")}
           >
             ‹ Voltar para prontuários
           </button>
         </header>
 
         <div className="clinical-notice">
-          Este registro não guarda o texto dos prontuários, só
-          a ação, a pessoa e o horário. Ele não pode ser
-          alterado pelo sistema.
+          Este registro não guarda o texto dos prontuários, só a ação, a pessoa
+          e o horário. Ele não pode ser alterado pelo sistema.
         </div>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           {loading ? (
@@ -172,10 +159,7 @@ function PsychologistAudit() {
             <div className="psychologist-empty">
               <strong>Nenhum acesso registrado</strong>
 
-              <p>
-                Os acessos aos prontuários passam a aparecer
-                aqui.
-              </p>
+              <p>Os acessos aos prontuários passam a aparecer aqui.</p>
             </div>
           ) : (
             <>
@@ -193,16 +177,12 @@ function PsychologistAudit() {
                   <tbody>
                     {data.items.map((item) => (
                       <tr key={item.id}>
-                        <td>
-                          {formatDateTime(item.createdAt)}
-                        </td>
+                        <td>{formatDateTime(item.createdAt)}</td>
 
                         <td>
                           <span
                             className={`audit-action ${
-                              item.action === "ACCESS_DENIED"
-                                ? "denied"
-                                : ""
+                              item.action === "ACCESS_DENIED" ? "denied" : ""
                             }`}
                           >
                             {ACTION_LABELS[item.action]}
@@ -221,8 +201,7 @@ function PsychologistAudit() {
                                 )
                               }
                             >
-                              {item.patientName ??
-                                "Paciente removido"}
+                              {item.patientName ?? "Paciente removido"}
                             </button>
                           ) : (
                             "—"

@@ -4,7 +4,7 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-clinical.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 type PatientRecordSummary = {
   id: string;
@@ -36,9 +36,7 @@ function formatDate(date: string) {
 function PsychologistRecords() {
   const navigate = useNavigate();
 
-  const [patients, setPatients] = useState<
-    PatientRecordSummary[]
-  >([]);
+  const [patients, setPatients] = useState<PatientRecordSummary[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -60,14 +58,11 @@ function PsychologistRecords() {
       setLoading(true);
       setMessage("");
 
-      const response = await fetch(
-        `${API_URL}/clinical/patients`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_URL}/clinical/patients`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (response.status === 401) {
         localStorage.removeItem("psicode_token");
@@ -100,9 +95,7 @@ function PsychologistRecords() {
     }
 
     return patients.filter((patient) =>
-      normalize(`${patient.name} ${patient.email}`).includes(
-        term,
-      ),
+      normalize(`${patient.name} ${patient.email}`).includes(term),
     );
   }, [patients, search]);
 
@@ -117,32 +110,23 @@ function PsychologistRecords() {
 
             <h1>Prontuários</h1>
 
-            <p>
-              Histórico clínico organizado por paciente.
-            </p>
+            <p>Histórico clínico organizado por paciente.</p>
           </div>
 
           <button
             className="clinical-action-button"
-            onClick={() =>
-              navigate("/psicologa/prontuarios/acessos")
-            }
+            onClick={() => navigate("/psicologa/prontuarios/acessos")}
           >
             Registro de acessos
           </button>
         </header>
 
         <div className="clinical-notice">
-          Conteúdo confidencial. Estes dados são visíveis
-          apenas para a psicóloga autenticada, e cada acesso
-          fica registrado.
+          Conteúdo confidencial. Estes dados são visíveis apenas para a
+          psicóloga autenticada, e cada acesso fica registrado.
         </div>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="clinical-search">
@@ -150,9 +134,7 @@ function PsychologistRecords() {
               type="search"
               placeholder="Pesquisar por nome ou e-mail"
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => setSearch(event.target.value)}
               aria-label="Pesquisar prontuários"
             />
 
@@ -164,9 +146,7 @@ function PsychologistRecords() {
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Carregando prontuários...
-            </div>
+            <div className="psychologist-empty">Carregando prontuários...</div>
           ) : filteredPatients.length === 0 ? (
             <div className="psychologist-empty">
               <strong>
@@ -200,9 +180,7 @@ function PsychologistRecords() {
                       key={patient.id}
                       className="clinical-row"
                       onClick={() =>
-                        navigate(
-                          `/psicologa/prontuarios/${patient.id}`,
-                        )
+                        navigate(`/psicologa/prontuarios/${patient.id}`)
                       }
                     >
                       <td>
@@ -229,9 +207,7 @@ function PsychologistRecords() {
                           onClick={(event) => {
                             event.stopPropagation();
 
-                            navigate(
-                              `/psicologa/prontuarios/${patient.id}`,
-                            );
+                            navigate(`/psicologa/prontuarios/${patient.id}`);
                           }}
                         >
                           Abrir prontuário

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/dashboard.css";
 import "../styles/patient-profile.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 72;
@@ -68,9 +68,7 @@ function toProfileForm(account: Account): ProfileForm {
  */
 function syncStoredUser(account: Account) {
   try {
-    const stored = JSON.parse(
-      localStorage.getItem("psicode_user") || "{}",
-    );
+    const stored = JSON.parse(localStorage.getItem("psicode_user") || "{}");
 
     localStorage.setItem(
       "psicode_user",
@@ -113,24 +111,19 @@ function PatientProfile() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  const [profile, setProfile] =
-    useState<ProfileForm>(EMPTY_PROFILE);
+  const [profile, setProfile] = useState<ProfileForm>(EMPTY_PROFILE);
 
   const [emailPassword, setEmailPassword] = useState("");
 
-  const [passwords, setPasswords] =
-    useState<PasswordForm>(EMPTY_PASSWORD);
+  const [passwords, setPasswords] = useState<PasswordForm>(EMPTY_PASSWORD);
 
   const [showPasswords, setShowPasswords] = useState(false);
 
-  const [profileNotice, setProfileNotice] =
-    useState<Notice | null>(null);
+  const [profileNotice, setProfileNotice] = useState<Notice | null>(null);
 
-  const [passwordNotice, setPasswordNotice] =
-    useState<Notice | null>(null);
+  const [passwordNotice, setPasswordNotice] = useState<Notice | null>(null);
 
-  const [sessionNotice, setSessionNotice] =
-    useState<Notice | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<Notice | null>(null);
 
   const [saving, setSaving] = useState<
     "PROFILE" | "PASSWORD" | "SESSIONS" | null
@@ -206,12 +199,9 @@ function PatientProfile() {
 
   const emailChanged =
     account !== null &&
-    profile.email.trim().toLowerCase() !==
-      account.email.toLowerCase();
+    profile.email.trim().toLowerCase() !== account.email.toLowerCase();
 
-  async function saveProfile(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!account) {
@@ -250,11 +240,7 @@ function PatientProfile() {
         payload.currentPassword = emailPassword;
       }
 
-      const updated: Account = await request(
-        "/account",
-        "PATCH",
-        payload,
-      );
+      const updated: Account = await request("/account", "PATCH", payload);
 
       syncStoredUser(updated);
 
@@ -270,18 +256,14 @@ function PatientProfile() {
       setProfileNotice({
         type: "error",
         text:
-          error instanceof Error
-            ? error.message
-            : "Erro ao salvar os dados.",
+          error instanceof Error ? error.message : "Erro ao salvar os dados.",
       });
     } finally {
       setSaving(null);
     }
   }
 
-  async function savePassword(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function savePassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!passwords.current) {
@@ -344,9 +326,7 @@ function PatientProfile() {
       setPasswordNotice({
         type: "error",
         text:
-          error instanceof Error
-            ? error.message
-            : "Erro ao alterar a senha.",
+          error instanceof Error ? error.message : "Erro ao alterar a senha.",
       });
     } finally {
       setSaving(null);
@@ -483,17 +463,15 @@ function PatientProfile() {
                 <span>Senha atual (necessária para trocar o e-mail)</span>
 
                 <small>
-                  O e-mail é o seu login. Depois de salvar, use o
-                  novo e-mail para entrar.
+                  O e-mail é o seu login. Depois de salvar, use o novo e-mail
+                  para entrar.
                 </small>
 
                 <input
                   type="password"
                   autoComplete="current-password"
                   value={emailPassword}
-                  onChange={(event) =>
-                    setEmailPassword(event.target.value)
-                  }
+                  onChange={(event) => setEmailPassword(event.target.value)}
                 />
               </label>
             )}
@@ -578,11 +556,8 @@ function PatientProfile() {
               <input
                 type="checkbox"
                 checked={showPasswords}
-                onChange={(event) =>
-                  setShowPasswords(event.target.checked)
-                }
+                onChange={(event) => setShowPasswords(event.target.checked)}
               />
-
               Mostrar senhas
             </label>
 
@@ -596,9 +571,7 @@ function PatientProfile() {
                 className="pprofile-primary"
                 disabled={saving === "PASSWORD"}
               >
-                {saving === "PASSWORD"
-                  ? "Alterando..."
-                  : "Alterar senha"}
+                {saving === "PASSWORD" ? "Alterando..." : "Alterar senha"}
               </button>
             </div>
           </form>
@@ -613,14 +586,12 @@ function PatientProfile() {
 
           <div className="pprofile-session">
             <p>
-              Conta criada em{" "}
-              <strong>{formatDate(account.createdAt)}</strong>.
+              Conta criada em <strong>{formatDate(account.createdAt)}</strong>.
             </p>
 
             <p>
-              Entrou em um computador emprestado ou perdeu um
-              aparelho? Encerre as sessões abertas nos outros
-              aparelhos. Este continua conectado.
+              Entrou em um computador emprestado ou perdeu um aparelho? Encerre
+              as sessões abertas nos outros aparelhos. Este continua conectado.
             </p>
 
             {renderNotice(sessionNotice)}

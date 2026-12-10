@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/styles.css";
 import "../styles/login.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 72;
@@ -19,9 +19,10 @@ type Mode = "login" | "register";
 function latestAdultBirthDate() {
   const now = new Date();
 
-  return `${now.getFullYear() - MIN_AGE}-${String(
-    now.getMonth() + 1,
-  ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return `${now.getFullYear() - MIN_AGE}-${String(now.getMonth() + 1).padStart(
+    2,
+    "0",
+  )}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 function Login() {
@@ -36,16 +37,12 @@ function Login() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
 
     if (mode === "register" && birthDate > latestAdultBirthDate()) {
-      setMessage(
-        `O atendimento é somente para maiores de ${MIN_AGE} anos.`,
-      );
+      setMessage(`O atendimento é somente para maiores de ${MIN_AGE} anos.`);
 
       return;
     }
@@ -99,18 +96,13 @@ function Login() {
       }
 
       localStorage.setItem("psicode_token", data.token);
-      localStorage.setItem(
-        "psicode_user",
-        JSON.stringify(data.user),
-      );
+      localStorage.setItem("psicode_user", JSON.stringify(data.user));
 
       /*
        * Cada perfil vai para a sua area.
        */
       navigate(
-        data.user?.role === "PSYCHOLOGIST"
-          ? "/psicologa"
-          : "/dashboard",
+        data.user?.role === "PSYCHOLOGIST" ? "/psicologa" : "/dashboard",
       );
     } catch (error) {
       /*
@@ -123,9 +115,7 @@ function Login() {
         );
       } else {
         setMessage(
-          error instanceof Error
-            ? error.message
-            : "Ocorreu um erro inesperado",
+          error instanceof Error ? error.message : "Ocorreu um erro inesperado",
         );
       }
     } finally {
@@ -142,7 +132,6 @@ function Login() {
   return (
     <main className="login-page">
       <div className="login-layout">
-
         {/* AREA VISUAL */}
         <section className="login-visual">
           <div className="login-decoration login-decoration-circle" />
@@ -152,40 +141,29 @@ function Login() {
           <div className="login-decoration login-decoration-dot-small" />
 
           <div className="login-visual-content">
-
             <div className="login-logo">
-              <div className="login-logo-mark">
-                ✦
-              </div>
+              <div className="login-logo-mark">✦</div>
 
               <div>
-                <div className="login-logo-name">
-                  PSICODE
-                </div>
+                <div className="login-logo-name">PSICODE</div>
 
-                <div className="login-logo-subtitle">
-                  cuidado & acolhimento
-                </div>
+                <div className="login-logo-subtitle">cuidado & acolhimento</div>
               </div>
             </div>
 
-            <div className="login-eyebrow">
-              Um espaço para você
-            </div>
+            <div className="login-eyebrow">Um espaço para você</div>
 
             <h1 className="login-title">
               Cuidar de si
               <br />
               também é
               <br />
-              <span className="login-title-highlight">
-                uma prioridade.
-              </span>
+              <span className="login-title-highlight">uma prioridade.</span>
             </h1>
 
             <p className="login-description">
-              Um ambiente acolhedor para acompanhar sua jornada
-              de autoconhecimento, equilíbrio e bem-estar.
+              Um ambiente acolhedor para acompanhar sua jornada de
+              autoconhecimento, equilíbrio e bem-estar.
             </p>
 
             <div className="login-illustration">
@@ -197,9 +175,7 @@ function Login() {
               <div className="login-illustration-block" />
             </div>
 
-            <p className="login-service">
-              Atendimento online e presencial
-            </p>
+            <p className="login-service">Atendimento online e presencial</p>
           </div>
         </section>
 
@@ -209,15 +185,12 @@ function Login() {
           <div className="login-auth-decoration login-auth-decoration-bottom" />
 
           <div className="login-auth-content">
-
             <div className="login-auth-eyebrow">
               {mode === "login" ? "Acesso" : "Cadastro"}
             </div>
 
             <h2 className="login-auth-title">
-              {mode === "login"
-                ? "Bem-vindo de volta."
-                : "Crie seu espaço."}
+              {mode === "login" ? "Bem-vindo de volta." : "Crie seu espaço."}
             </h2>
 
             <p className="login-auth-description">
@@ -226,18 +199,11 @@ function Login() {
                 : "Cadastre-se para acompanhar seus atendimentos."}
             </p>
 
-            <form
-              onSubmit={handleSubmit}
-              className="login-form"
-            >
-
+            <form onSubmit={handleSubmit} className="login-form">
               {mode === "register" && (
                 <div className="login-register-fields">
-
                   <div className="login-field">
-                    <label htmlFor="name">
-                      Nome completo
-                    </label>
+                    <label htmlFor="name">Nome completo</label>
 
                     <input
                       id="name"
@@ -245,18 +211,14 @@ function Login() {
                       autoComplete="name"
                       maxLength={120}
                       value={name}
-                      onChange={(event) =>
-                        setName(event.target.value)
-                      }
+                      onChange={(event) => setName(event.target.value)}
                       required
                       placeholder="Seu nome"
                     />
                   </div>
 
                   <div className="login-field">
-                    <label htmlFor="phone">
-                      Telefone
-                    </label>
+                    <label htmlFor="phone">Telefone</label>
 
                     <input
                       id="phone"
@@ -264,17 +226,13 @@ function Login() {
                       autoComplete="tel"
                       maxLength={30}
                       value={phone}
-                      onChange={(event) =>
-                        setPhone(event.target.value)
-                      }
+                      onChange={(event) => setPhone(event.target.value)}
                       placeholder="(61) 99999-9999"
                     />
                   </div>
 
                   <div className="login-field">
-                    <label htmlFor="birthDate">
-                      Data de nascimento
-                    </label>
+                    <label htmlFor="birthDate">Data de nascimento</label>
 
                     <input
                       id="birthDate"
@@ -283,20 +241,15 @@ function Login() {
                       min="1900-01-01"
                       max={latestAdultBirthDate()}
                       value={birthDate}
-                      onChange={(event) =>
-                        setBirthDate(event.target.value)
-                      }
+                      onChange={(event) => setBirthDate(event.target.value)}
                       required
                     />
                   </div>
-
                 </div>
               )}
 
               <div className="login-field">
-                <label htmlFor="email">
-                  E-mail
-                </label>
+                <label htmlFor="email">E-mail</label>
 
                 <input
                   id="email"
@@ -304,35 +257,25 @@ function Login() {
                   autoComplete="email"
                   maxLength={120}
                   value={email}
-                  onChange={(event) =>
-                    setEmail(event.target.value)
-                  }
+                  onChange={(event) => setEmail(event.target.value)}
                   required
                   placeholder="voce@email.com"
                 />
               </div>
 
               <div className="login-field">
-                <label htmlFor="password">
-                  Senha
-                </label>
+                <label htmlFor="password">Senha</label>
 
                 <input
                   id="password"
                   type="password"
                   autoComplete={
-                    mode === "login"
-                      ? "current-password"
-                      : "new-password"
+                    mode === "login" ? "current-password" : "new-password"
                   }
                   value={password}
-                  onChange={(event) =>
-                    setPassword(event.target.value)
-                  }
+                  onChange={(event) => setPassword(event.target.value)}
                   required
-                  minLength={
-                    mode === "register" ? MIN_PASSWORD : undefined
-                  }
+                  minLength={mode === "register" ? MIN_PASSWORD : undefined}
                   maxLength={MAX_PASSWORD}
                   placeholder="••••••••"
                 />
@@ -340,9 +283,9 @@ function Login() {
 
               {mode === "register" && (
                 <p className="login-hint">
-                  A senha deve ter de {MIN_PASSWORD} a{" "}
-                  {MAX_PASSWORD} caracteres. O atendimento é
-                  somente para maiores de {MIN_AGE} anos.
+                  A senha deve ter de {MIN_PASSWORD} a {MAX_PASSWORD}{" "}
+                  caracteres. O atendimento é somente para maiores de {MIN_AGE}{" "}
+                  anos.
                 </p>
               )}
 
@@ -352,49 +295,34 @@ function Login() {
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="login-submit"
-              >
+              <button type="submit" disabled={loading} className="login-submit">
                 {loading
                   ? "Aguarde..."
                   : mode === "login"
                     ? "Entrar"
                     : "Criar minha conta"}
               </button>
-
             </form>
 
             <div className="login-switch">
               {mode === "login" ? (
                 <>
                   Ainda não possui uma conta?{" "}
-
-                  <button
-                    type="button"
-                    onClick={() => switchMode("register")}
-                  >
+                  <button type="button" onClick={() => switchMode("register")}>
                     Criar conta
                   </button>
                 </>
               ) : (
                 <>
                   Já possui uma conta?{" "}
-
-                  <button
-                    type="button"
-                    onClick={() => switchMode("login")}
-                  >
+                  <button type="button" onClick={() => switchMode("login")}>
                     Fazer login
                   </button>
                 </>
               )}
             </div>
-
           </div>
         </section>
-
       </div>
     </main>
   );

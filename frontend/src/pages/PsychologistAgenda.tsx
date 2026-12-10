@@ -1,15 +1,10 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-agenda.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 /*
  * Altura de uma hora na grade (px).
@@ -21,21 +16,9 @@ const HOUR_HEIGHT = 64;
 const DEFAULT_START_MINUTES = 8 * 60;
 const DEFAULT_END_MINUTES = 18 * 60;
 
-const WEEKDAYS_SHORT = [
-  "Dom",
-  "Seg",
-  "Ter",
-  "Qua",
-  "Qui",
-  "Sex",
-  "Sáb",
-];
+const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-type AppointmentStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "COMPLETED"
-  | "CANCELLED";
+type AppointmentStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
 
 type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 
@@ -172,34 +155,23 @@ const VIEW_LABELS: Record<View, string> = {
 function PsychologistAgenda() {
   const navigate = useNavigate();
 
-  const [appointments, setAppointments] = useState<
-    Appointment[]
-  >([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
 
-  const [availability, setAvailability] = useState<
-    Availability[]
-  >([]);
+  const [availability, setAvailability] = useState<Availability[]>([]);
 
   const [loading, setLoading] = useState(true);
 
-  const [actionLoading, setActionLoading] = useState<
-    string | null
-  >(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   const [message, setMessage] = useState("");
 
   const [view, setView] = useState<View>("WEEK");
 
-  const [currentDate, setCurrentDate] = useState(() =>
-    startOfDay(new Date()),
-  );
+  const [currentDate, setCurrentDate] = useState(() => startOfDay(new Date()));
 
-  const [showCancelled, setShowCancelled] =
-    useState(false);
+  const [showCancelled, setShowCancelled] = useState(false);
 
-  const [selectedId, setSelectedId] = useState<
-    string | null
-  >(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     loadAgenda();
@@ -222,10 +194,7 @@ function PsychologistAgenda() {
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener(
-        "keydown",
-        handleKeyDown,
-      );
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [selectedId]);
 
@@ -251,15 +220,14 @@ function PsychologistAgenda() {
         Authorization: `Bearer ${token}`,
       };
 
-      const [appointmentsResponse, availabilityResponse] =
-        await Promise.all([
-          fetch(`${API_URL}/appointments/psychologist`, {
-            headers,
-          }),
-          fetch(`${API_URL}/availability/schedule`, {
-            headers,
-          }),
-        ]);
+      const [appointmentsResponse, availabilityResponse] = await Promise.all([
+        fetch(`${API_URL}/appointments/psychologist`, {
+          headers,
+        }),
+        fetch(`${API_URL}/availability/schedule`, {
+          headers,
+        }),
+      ]);
 
       if (
         appointmentsResponse.status === 401 ||
@@ -326,9 +294,7 @@ function PsychologistAgenda() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Erro ao cancelar atendimento",
-        );
+        throw new Error(data.message || "Erro ao cancelar atendimento");
       }
 
       setAppointments((current) =>
@@ -342,9 +308,7 @@ function PsychologistAgenda() {
       setMessage("Atendimento cancelado com sucesso.");
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Erro ao cancelar atendimento",
+        error instanceof Error ? error.message : "Erro ao cancelar atendimento",
       );
     } finally {
       setActionLoading(null);
@@ -365,11 +329,7 @@ function PsychologistAgenda() {
         return addDays(current, direction * 7);
       }
 
-      return new Date(
-        current.getFullYear(),
-        current.getMonth() + direction,
-        1,
-      );
+      return new Date(current.getFullYear(), current.getMonth() + direction, 1);
     });
   }
 
@@ -397,14 +357,11 @@ function PsychologistAgenda() {
     const source = showCancelled
       ? appointments
       : appointments.filter(
-          (appointment) =>
-            appointment.status !== "CANCELLED",
+          (appointment) => appointment.status !== "CANCELLED",
         );
 
     const sorted = [...source].sort(
-      (a, b) =>
-        new Date(a.date).getTime() -
-        new Date(b.date).getTime(),
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
     );
 
     for (const appointment of sorted) {
@@ -429,22 +386,12 @@ function PsychologistAgenda() {
     let start = DEFAULT_START_MINUTES;
     let end = DEFAULT_END_MINUTES;
 
-    const active = availability.filter(
-      (item) => item.active,
-    );
+    const active = availability.filter((item) => item.active);
 
     if (active.length > 0) {
-      start = Math.min(
-        ...active.map((item) =>
-          timeToMinutes(item.startTime),
-        ),
-      );
+      start = Math.min(...active.map((item) => timeToMinutes(item.startTime)));
 
-      end = Math.max(
-        ...active.map((item) =>
-          timeToMinutes(item.endTime),
-        ),
-      );
+      end = Math.max(...active.map((item) => timeToMinutes(item.endTime)));
     }
 
     for (const appointment of appointments) {
@@ -452,16 +399,11 @@ function PsychologistAgenda() {
         continue;
       }
 
-      const appointmentStart = minutesOfDay(
-        new Date(appointment.date),
-      );
+      const appointmentStart = minutesOfDay(new Date(appointment.date));
 
       start = Math.min(start, appointmentStart);
 
-      end = Math.max(
-        end,
-        appointmentStart + appointment.service.duration,
-      );
+      end = Math.max(end, appointmentStart + appointment.service.duration);
     }
 
     const startHour = Math.floor(start / 60);
@@ -486,16 +428,12 @@ function PsychologistAgenda() {
     if (view === "WEEK") {
       const first = startOfWeek(currentDate);
 
-      return Array.from({ length: 7 }, (_, index) =>
-        addDays(first, index),
-      );
+      return Array.from({ length: 7 }, (_, index) => addDays(first, index));
     }
 
     const first = startOfWeek(startOfMonth(currentDate));
 
-    return Array.from({ length: 42 }, (_, index) =>
-      addDays(first, index),
-    );
+    return Array.from({ length: 42 }, (_, index) => addDays(first, index));
   }, [view, currentDate]);
 
   const periodTitle = useMemo(() => {
@@ -507,10 +445,10 @@ function PsychologistAgenda() {
       const first = visibleDays[0];
       const last = visibleDays[visibleDays.length - 1];
 
-      const startLabel = new Intl.DateTimeFormat(
-        "pt-BR",
-        { day: "numeric", month: "short" },
-      ).format(first);
+      const startLabel = new Intl.DateTimeFormat("pt-BR", {
+        day: "numeric",
+        month: "short",
+      }).format(first);
 
       const endLabel = new Intl.DateTimeFormat("pt-BR", {
         day: "numeric",
@@ -533,18 +471,12 @@ function PsychologistAgenda() {
     let count = 0;
 
     for (const day of visibleDays) {
-      if (
-        view === "MONTH" &&
-        day.getMonth() !== currentDate.getMonth()
-      ) {
+      if (view === "MONTH" && day.getMonth() !== currentDate.getMonth()) {
         continue;
       }
 
-      count += (
-        appointmentsByDay.get(dayKey(day)) ?? []
-      ).filter(
-        (appointment) =>
-          appointment.status !== "CANCELLED",
+      count += (appointmentsByDay.get(dayKey(day)) ?? []).filter(
+        (appointment) => appointment.status !== "CANCELLED",
       ).length;
     }
 
@@ -552,22 +484,16 @@ function PsychologistAgenda() {
   }, [visibleDays, view, currentDate, appointmentsByDay]);
 
   const selected =
-    appointments.find(
-      (appointment) => appointment.id === selectedId,
-    ) ?? null;
+    appointments.find((appointment) => appointment.id === selectedId) ?? null;
 
   function availabilityFor(day: Date) {
     return availability.filter(
-      (item) =>
-        item.active && item.dayOfWeek === day.getDay(),
+      (item) => item.active && item.dayOfWeek === day.getDay(),
     );
   }
 
   function getEventClass(appointment: Appointment) {
-    const modality =
-      appointment.modality === "ONLINE"
-        ? "online"
-        : "in-person";
+    const modality = appointment.modality === "ONLINE" ? "online" : "in-person";
 
     return `${modality} ${appointment.status.toLowerCase()}`;
   }
@@ -580,9 +506,7 @@ function PsychologistAgenda() {
     const now = new Date();
     const nowMinutes = minutesOfDay(now);
 
-    const gridEndMinutes =
-      gridRange.startMinutes +
-      gridRange.hours.length * 60;
+    const gridEndMinutes = gridRange.startMinutes + gridRange.hours.length * 60;
 
     const gridStyle = {
       "--hour-height": `${HOUR_HEIGHT}px`,
@@ -609,23 +533,16 @@ function PsychologistAgenda() {
             </button>
           ))}
 
-          <div
-            className="agenda-time-axis"
-            style={{ height: totalHeight }}
-          >
+          <div className="agenda-time-axis" style={{ height: totalHeight }}>
             {gridRange.hours.map((hour) => (
-              <div
-                key={hour}
-                className="agenda-time-label"
-              >
+              <div key={hour} className="agenda-time-label">
                 {String(hour).padStart(2, "0")}:00
               </div>
             ))}
           </div>
 
           {visibleDays.map((day) => {
-            const dayAppointments =
-              appointmentsByDay.get(dayKey(day)) ?? [];
+            const dayAppointments = appointmentsByDay.get(dayKey(day)) ?? [];
 
             const showNowLine =
               isSameDay(day, now) &&
@@ -639,13 +556,9 @@ function PsychologistAgenda() {
                 style={{ height: totalHeight }}
               >
                 {availabilityFor(day).map((slot) => {
-                  const slotStart = timeToMinutes(
-                    slot.startTime,
-                  );
+                  const slotStart = timeToMinutes(slot.startTime);
 
-                  const slotEnd = timeToMinutes(
-                    slot.endTime,
-                  );
+                  const slotEnd = timeToMinutes(slot.endTime);
 
                   return (
                     <div
@@ -653,13 +566,9 @@ function PsychologistAgenda() {
                       className="agenda-available"
                       style={{
                         top:
-                          ((slotStart -
-                            gridRange.startMinutes) /
-                            60) *
+                          ((slotStart - gridRange.startMinutes) / 60) *
                           HOUR_HEIGHT,
-                        height:
-                          ((slotEnd - slotStart) / 60) *
-                          HOUR_HEIGHT,
+                        height: ((slotEnd - slotStart) / 60) * HOUR_HEIGHT,
                       }}
                     />
                   );
@@ -669,32 +578,22 @@ function PsychologistAgenda() {
                   const start = new Date(appointment.date);
 
                   const top =
-                    ((minutesOfDay(start) -
-                      gridRange.startMinutes) /
-                      60) *
+                    ((minutesOfDay(start) - gridRange.startMinutes) / 60) *
                     HOUR_HEIGHT;
 
                   const height = Math.max(
-                    (appointment.service.duration / 60) *
-                      HOUR_HEIGHT -
-                      2,
+                    (appointment.service.duration / 60) * HOUR_HEIGHT - 2,
                     24,
                   );
 
                   return (
                     <button
                       key={appointment.id}
-                      className={`agenda-event ${getEventClass(
-                        appointment,
-                      )}`}
+                      className={`agenda-event ${getEventClass(appointment)}`}
                       style={{ top, height }}
-                      onClick={() =>
-                        setSelectedId(appointment.id)
-                      }
+                      onClick={() => setSelectedId(appointment.id)}
                     >
-                      <strong>
-                        {appointment.patient.name}
-                      </strong>
+                      <strong>{appointment.patient.name}</strong>
 
                       <span>
                         {formatTime(start)} ·{" "}
@@ -704,9 +603,7 @@ function PsychologistAgenda() {
                       </span>
 
                       {view === "DAY" && (
-                        <span>
-                          {appointment.service.name}
-                        </span>
+                        <span>{appointment.service.name}</span>
                       )}
                     </button>
                   );
@@ -717,9 +614,7 @@ function PsychologistAgenda() {
                     className="agenda-now-line"
                     style={{
                       top:
-                        ((nowMinutes -
-                          gridRange.startMinutes) /
-                          60) *
+                        ((nowMinutes - gridRange.startMinutes) / 60) *
                         HOUR_HEIGHT,
                     }}
                   />
@@ -749,15 +644,12 @@ function PsychologistAgenda() {
 
         <div className="agenda-month-grid">
           {visibleDays.map((day) => {
-            const dayAppointments =
-              appointmentsByDay.get(dayKey(day)) ?? [];
+            const dayAppointments = appointmentsByDay.get(dayKey(day)) ?? [];
 
-            const outside =
-              day.getMonth() !== currentDate.getMonth();
+            const outside = day.getMonth() !== currentDate.getMonth();
 
             const hasAvailability =
-              availability.length === 0 ||
-              availabilityFor(day).length > 0;
+              availability.length === 0 || availabilityFor(day).length > 0;
 
             const classes = [
               "agenda-month-cell",
@@ -774,27 +666,20 @@ function PsychologistAgenda() {
                 className={classes}
                 onClick={() => openDay(day)}
               >
-                <span className="agenda-month-number">
-                  {day.getDate()}
-                </span>
+                <span className="agenda-month-number">{day.getDate()}</span>
 
-                {dayAppointments
-                  .slice(0, 3)
-                  .map((appointment) => (
-                    <button
-                      key={appointment.id}
-                      className={`agenda-chip ${getEventClass(
-                        appointment,
-                      )}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setSelectedId(appointment.id);
-                      }}
-                    >
-                      {formatTime(appointment.date)}{" "}
-                      {appointment.patient.name}
-                    </button>
-                  ))}
+                {dayAppointments.slice(0, 3).map((appointment) => (
+                  <button
+                    key={appointment.id}
+                    className={`agenda-chip ${getEventClass(appointment)}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelectedId(appointment.id);
+                    }}
+                  >
+                    {formatTime(appointment.date)} {appointment.patient.name}
+                  </button>
+                ))}
 
                 {dayAppointments.length > 3 && (
                   <span className="agenda-month-more">
@@ -821,20 +706,15 @@ function PsychologistAgenda() {
     const start = new Date(selected.date);
 
     const end = new Date(
-      start.getTime() +
-        selected.service.duration * 60 * 1000,
+      start.getTime() + selected.service.duration * 60 * 1000,
     );
 
     const canCancel =
-      selected.status !== "CANCELLED" &&
-      selected.status !== "COMPLETED";
+      selected.status !== "CANCELLED" && selected.status !== "COMPLETED";
 
     return (
       <>
-        <div
-          className="agenda-backdrop"
-          onClick={() => setSelectedId(null)}
-        />
+        <div className="agenda-backdrop" onClick={() => setSelectedId(null)} />
 
         <aside
           className="agenda-drawer"
@@ -869,13 +749,9 @@ function PsychologistAgenda() {
             <span>Paciente</span>
             <strong>{selected.patient.name}</strong>
 
-            {selected.patient.email && (
-              <p>{selected.patient.email}</p>
-            )}
+            {selected.patient.email && <p>{selected.patient.email}</p>}
 
-            {selected.patient.phone && (
-              <p>{selected.patient.phone}</p>
-            )}
+            {selected.patient.phone && <p>{selected.patient.phone}</p>}
           </div>
 
           <div className="agenda-detail">
@@ -889,9 +765,7 @@ function PsychologistAgenda() {
 
             <p>
               <span className="psychologist-badge">
-                {selected.modality === "ONLINE"
-                  ? "Online"
-                  : "Presencial"}
+                {selected.modality === "ONLINE" ? "Online" : "Presencial"}
               </span>
             </p>
           </div>
@@ -931,9 +805,7 @@ function PsychologistAgenda() {
             <button
               className="psychologist-cancel-button agenda-drawer-cancel"
               disabled={actionLoading === selected.id}
-              onClick={() =>
-                cancelAppointment(selected.id)
-              }
+              onClick={() => cancelAppointment(selected.id)}
             >
               {actionLoading === selected.id
                 ? "Cancelando..."
@@ -960,10 +832,7 @@ function PsychologistAgenda() {
 
             <h1>Agenda</h1>
 
-            <p>
-              Veja os horários ocupados e disponíveis do
-              seu consultório.
-            </p>
+            <p>Veja os horários ocupados e disponíveis do seu consultório.</p>
           </div>
 
           <button
@@ -974,34 +843,22 @@ function PsychologistAgenda() {
           </button>
         </header>
 
-        {message && (
-          <div className="psychologist-message">
-            {message}
-          </div>
-        )}
+        {message && <div className="psychologist-message">{message}</div>}
 
         <section className="psychologist-panel">
           <div className="agenda-toolbar">
             <div className="agenda-nav">
-              <button
-                onClick={() => move(-1)}
-                aria-label="Período anterior"
-              >
+              <button onClick={() => move(-1)} aria-label="Período anterior">
                 ‹
               </button>
 
               <button onClick={goToToday}>Hoje</button>
 
-              <button
-                onClick={() => move(1)}
-                aria-label="Próximo período"
-              >
+              <button onClick={() => move(1)} aria-label="Próximo período">
                 ›
               </button>
 
-              <h2 className="agenda-title">
-                {periodTitle}
-              </h2>
+              <h2 className="agenda-title">{periodTitle}</h2>
             </div>
 
             <div className="agenda-controls">
@@ -1009,22 +866,16 @@ function PsychologistAgenda() {
                 <input
                   type="checkbox"
                   checked={showCancelled}
-                  onChange={(event) =>
-                    setShowCancelled(event.target.checked)
-                  }
+                  onChange={(event) => setShowCancelled(event.target.checked)}
                 />
                 Mostrar cancelados
               </label>
 
               <div className="agenda-views">
-                {(
-                  ["DAY", "WEEK", "MONTH"] as View[]
-                ).map((option) => (
+                {(["DAY", "WEEK", "MONTH"] as View[]).map((option) => (
                   <button
                     key={option}
-                    className={
-                      view === option ? "active" : ""
-                    }
+                    className={view === option ? "active" : ""}
                     onClick={() => setView(option)}
                   >
                     {VIEW_LABELS[option]}
@@ -1035,9 +886,7 @@ function PsychologistAgenda() {
           </div>
 
           {loading ? (
-            <div className="psychologist-empty">
-              Carregando agenda...
-            </div>
+            <div className="psychologist-empty">Carregando agenda...</div>
           ) : view === "MONTH" ? (
             renderMonth()
           ) : (

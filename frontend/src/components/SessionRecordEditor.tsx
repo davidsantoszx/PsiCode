@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 const MAX_TEXT_LENGTH = 10000;
 
@@ -78,25 +78,18 @@ function formatDateTime(date: string) {
   }).format(new Date(date));
 }
 
-function SessionRecordEditor({
-  target,
-  onClose,
-  onSaved,
-}: Props) {
+function SessionRecordEditor({ target, onClose, onSaved }: Props) {
   const navigate = useNavigate();
 
-  const [fields, setFields] =
-    useState<Fields>(EMPTY_FIELDS);
+  const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
 
   /*
    * Copia do que esta salvo no servidor. Serve para saber
    * se existem alteracoes nao salvas.
    */
-  const [original, setOriginal] =
-    useState<Fields>(EMPTY_FIELDS);
+  const [original, setOriginal] = useState<Fields>(EMPTY_FIELDS);
 
-  const [loadingRecord, setLoadingRecord] =
-    useState(true);
+  const [loadingRecord, setLoadingRecord] = useState(true);
 
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -126,19 +119,14 @@ function SessionRecordEditor({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener(
-        "keydown",
-        handleKeyDown,
-      );
+      window.removeEventListener("keydown", handleKeyDown);
     };
   });
 
   function requestClose() {
     if (
       dirty &&
-      !window.confirm(
-        "Existem alterações não salvas. Deseja descartá-las?",
-      )
+      !window.confirm("Existem alterações não salvas. Deseja descartá-las?")
     ) {
       return;
     }
@@ -215,9 +203,7 @@ function SessionRecordEditor({
     }
   }
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!fields.summary.trim()) {
@@ -256,9 +242,7 @@ function SessionRecordEditor({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Erro ao salvar registro",
-        );
+        throw new Error(data.message || "Erro ao salvar registro");
       }
 
       onSaved();
@@ -290,11 +274,9 @@ function SessionRecordEditor({
             <h2>{target.patientName}</h2>
 
             <p>
-              {formatDateTime(target.date)} ·{" "}
-              {target.serviceName} ({target.duration} min) ·{" "}
-              {target.modality === "ONLINE"
-                ? "Online"
-                : "Presencial"}
+              {formatDateTime(target.date)} · {target.serviceName} (
+              {target.duration} min) ·{" "}
+              {target.modality === "ONLINE" ? "Online" : "Presencial"}
             </p>
           </div>
 
@@ -308,21 +290,13 @@ function SessionRecordEditor({
           </button>
         </header>
 
-        <form
-          className="clinical-form"
-          onSubmit={handleSubmit}
-        >
+        <form className="clinical-form" onSubmit={handleSubmit}>
           <div className="clinical-modal-body">
             {loadingRecord ? (
-              <div className="psychologist-empty">
-                Carregando registro...
-              </div>
+              <div className="psychologist-empty">Carregando registro...</div>
             ) : (
               FIELD_CONFIG.map((field) => (
-                <label
-                  key={field.key}
-                  className="clinical-field"
-                >
+                <label key={field.key} className="clinical-field">
                   <span>
                     {field.label}
                     {field.required && " *"}

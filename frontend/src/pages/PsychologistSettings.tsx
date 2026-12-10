@@ -4,7 +4,7 @@ import PsychologistSidebar from "../components/PsychologistSidebar";
 import "../styles/psychologist.css";
 import "../styles/psychologist-settings.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 72;
@@ -69,9 +69,7 @@ function toProfileForm(account: Account): ProfileForm {
  */
 function syncStoredUser(account: Account) {
   try {
-    const stored = JSON.parse(
-      localStorage.getItem("psicode_user") || "{}",
-    );
+    const stored = JSON.parse(localStorage.getItem("psicode_user") || "{}");
 
     localStorage.setItem(
       "psicode_user",
@@ -114,24 +112,19 @@ function PsychologistSettings() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  const [profile, setProfile] =
-    useState<ProfileForm>(EMPTY_PROFILE);
+  const [profile, setProfile] = useState<ProfileForm>(EMPTY_PROFILE);
 
   const [emailPassword, setEmailPassword] = useState("");
 
-  const [passwords, setPasswords] =
-    useState<PasswordForm>(EMPTY_PASSWORD);
+  const [passwords, setPasswords] = useState<PasswordForm>(EMPTY_PASSWORD);
 
   const [showPasswords, setShowPasswords] = useState(false);
 
-  const [profileNotice, setProfileNotice] =
-    useState<Notice | null>(null);
+  const [profileNotice, setProfileNotice] = useState<Notice | null>(null);
 
-  const [passwordNotice, setPasswordNotice] =
-    useState<Notice | null>(null);
+  const [passwordNotice, setPasswordNotice] = useState<Notice | null>(null);
 
-  const [sessionNotice, setSessionNotice] =
-    useState<Notice | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<Notice | null>(null);
 
   const [saving, setSaving] = useState<
     "PROFILE" | "PASSWORD" | "SESSIONS" | null
@@ -209,12 +202,9 @@ function PsychologistSettings() {
 
   const emailChanged =
     account !== null &&
-    profile.email.trim().toLowerCase() !==
-      account.email.toLowerCase();
+    profile.email.trim().toLowerCase() !== account.email.toLowerCase();
 
-  async function saveProfile(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!account) {
@@ -253,11 +243,7 @@ function PsychologistSettings() {
         payload.currentPassword = emailPassword;
       }
 
-      const updated: Account = await request(
-        "/account",
-        "PATCH",
-        payload,
-      );
+      const updated: Account = await request("/account", "PATCH", payload);
 
       syncStoredUser(updated);
 
@@ -273,18 +259,14 @@ function PsychologistSettings() {
       setProfileNotice({
         type: "error",
         text:
-          error instanceof Error
-            ? error.message
-            : "Erro ao salvar o perfil.",
+          error instanceof Error ? error.message : "Erro ao salvar o perfil.",
       });
     } finally {
       setSaving(null);
     }
   }
 
-  async function savePassword(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function savePassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!passwords.current) {
@@ -347,9 +329,7 @@ function PsychologistSettings() {
       setPasswordNotice({
         type: "error",
         text:
-          error instanceof Error
-            ? error.message
-            : "Erro ao alterar a senha.",
+          error instanceof Error ? error.message : "Erro ao alterar a senha.",
       });
     } finally {
       setSaving(null);
@@ -415,9 +395,7 @@ function PsychologistSettings() {
     if (loading) {
       return (
         <section className="psychologist-panel">
-          <div className="psychologist-empty">
-            Carregando conta...
-          </div>
+          <div className="psychologist-empty">Carregando conta...</div>
         </section>
       );
     }
@@ -498,17 +476,15 @@ function PsychologistSettings() {
                 <span>Senha atual (necessária para trocar o e-mail) *</span>
 
                 <small>
-                  O e-mail é o seu login. Depois de salvar, use o
-                  novo e-mail para entrar.
+                  O e-mail é o seu login. Depois de salvar, use o novo e-mail
+                  para entrar.
                 </small>
 
                 <input
                   type="password"
                   autoComplete="current-password"
                   value={emailPassword}
-                  onChange={(event) =>
-                    setEmailPassword(event.target.value)
-                  }
+                  onChange={(event) => setEmailPassword(event.target.value)}
                 />
               </label>
             )}
@@ -523,9 +499,7 @@ function PsychologistSettings() {
                 className="psychologist-primary-button"
                 disabled={saving === "PROFILE"}
               >
-                {saving === "PROFILE"
-                  ? "Salvando..."
-                  : "Salvar perfil"}
+                {saving === "PROFILE" ? "Salvando..." : "Salvar perfil"}
               </button>
             </div>
           </form>
@@ -597,11 +571,8 @@ function PsychologistSettings() {
               <input
                 type="checkbox"
                 checked={showPasswords}
-                onChange={(event) =>
-                  setShowPasswords(event.target.checked)
-                }
+                onChange={(event) => setShowPasswords(event.target.checked)}
               />
-
               Mostrar senhas
             </label>
 
@@ -615,9 +586,7 @@ function PsychologistSettings() {
                 className="psychologist-primary-button"
                 disabled={saving === "PASSWORD"}
               >
-                {saving === "PASSWORD"
-                  ? "Alterando..."
-                  : "Alterar senha"}
+                {saving === "PASSWORD" ? "Alterando..." : "Alterar senha"}
               </button>
             </div>
           </form>
@@ -634,19 +603,18 @@ function PsychologistSettings() {
 
           <div className="settings-about">
             <p>
-              Conta criada em{" "}
-              <strong>{formatDate(account.createdAt)}</strong>.
+              Conta criada em <strong>{formatDate(account.createdAt)}</strong>.
             </p>
 
             <p>
-              CRP, endereço, serviços, modalidades e horários de
-              atendimento ficam na tela Consultório.
+              CRP, endereço, serviços, modalidades e horários de atendimento
+              ficam na tela Consultório.
             </p>
 
             <p>
-              Entrou em um computador emprestado ou perdeu um
-              aparelho? Encerre as sessões abertas em todos os
-              outros aparelhos. Este continua conectado.
+              Entrou em um computador emprestado ou perdeu um aparelho? Encerre
+              as sessões abertas em todos os outros aparelhos. Este continua
+              conectado.
             </p>
 
             {renderNotice(sessionNotice)}
@@ -655,9 +623,7 @@ function PsychologistSettings() {
               <button
                 type="button"
                 className="settings-link-button"
-                onClick={() =>
-                  navigate("/psicologa/consultorio")
-                }
+                onClick={() => navigate("/psicologa/consultorio")}
               >
                 Ir para Consultório
               </button>
